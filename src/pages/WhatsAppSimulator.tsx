@@ -1,10 +1,17 @@
+// Uses legacyApi (the Node prototype's /webhook) until that endpoint is ported to FastAPI.
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api.js';
-import { Icon, Kicker } from '../components/ui.jsx';
+import { errorText, legacyApi } from '../api';
+import { Icon, Kicker } from '../components/ui';
+import type { LegacyWebhookResponse } from '../types';
 
-// DEMO: fallback chat simulator. Sends the exact Meta webhook payload shape to
+// Internal dev tool (distributor area): a chat simulator. Sends the exact Meta webhook payload shape to
 // POST /webhook, so the whole bot flow works on stage even without WhatsApp.
 const DEMO_PHONE = '923001111111';
+
+interface ChatMessage {
+  from: 'bot' | 'me';
+  text: string;
+}
 
 const STEPS = [
   { k: 'salaam', title: 'Say salaam', body: 'The bot greets them and offers four ways to order.' },
@@ -16,35 +23,35 @@ const STEPS = [
 
 const QUICK = ['salaam', '1', '2', '3 x 5', 'cart', 'done', 'confirm'];
 
-export default function Retailer() {
+export default function WhatsAppSimulator() {
   const [phone, setPhone] = useState(DEMO_PHONE);
-  const [messages, setMessages] = useState([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     { from: 'bot', text: 'This is the WhatsApp simulator. Say salaam to start.' },
   ]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending]);
 
-  async function sendText(text) {
+  async function sendText(text: string) {
     if (!text || sending) return;
     setDraft('');
     setMessages((m) => [...m, { from: 'me', text }]);
     setSending(true);
     try {
-      const data = await api('/webhook', {
+      const data = await legacyApi<LegacyWebhookResponse>('/webhook', {
         method: 'POST',
         body: JSON.stringify({
           entry: [{ changes: [{ value: { messages: [{ from: phone, type: 'text', text: { body: text } }] } }] }],
         }),
       });
       const replies = data.replies || [];
-      setMessages((m) => [...m, ...replies.map((t) => ({ from: 'bot', text: t }))]);
+      setMessages((m) => [...m, ...replies.map((t): ChatMessage => ({ from: 'bot', text: t }))]);
     } catch (err) {
-      setMessages((m) => [...m, { from: 'bot', text: `Server unreachable: ${err.message}` }]);
+      setMessages((m) => [...m, { from: 'bot', text: `Server unreachable: ${errorText(err)}` }]);
     } finally {
       setSending(false);
     }

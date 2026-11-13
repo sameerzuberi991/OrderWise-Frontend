@@ -4,7 +4,7 @@
 **You own:** the role-based **Web App** (React + TypeScript) and the role-based
 **Mobile App** (React Native). Each renders both the retailer and distributor
 dashboards. You also own the reconciliation UI and the mobile offline queue.
-**Backend counterpart:** [`sameer.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/sameer.plan.md) in `OrderWise-Backend`.
+**Backend counterpart:** [`sameer.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/plans/sameer.plan.md) in `OrderWise-Backend`.
 
 ---
 

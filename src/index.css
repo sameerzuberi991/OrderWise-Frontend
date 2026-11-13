@@ -26,6 +26,8 @@
   --color-brick-deep: #9c3826;
   --color-brick-tint: #f2ded7;
   --color-ochre: #c1852f;       /* due-soon */
+  --color-ochre-deep: #8a5e17;  /* due-soon text on tint */
+  --color-ochre-tint: #f2e4cb;
   --color-pine: #0e7266;        /* success / fulfilled — logo teal */
   --color-pine-tint: #d9eeea;
 }

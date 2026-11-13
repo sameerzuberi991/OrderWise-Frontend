@@ -1,26 +1,32 @@
+// Uses legacyApi (the Node prototype's /orders) until those endpoints are ported to FastAPI.
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
-import { PKR, fmtDate, expiryStatus } from '../format.js';
-import { Icon, Kicker, LiveDot, Skeleton, EmptyState, ErrorBanner } from '../components/ui.jsx';
+import { errorText, legacyApi } from '../api';
+import { PKR, fmtDate, expiryStatus } from '../format';
+import type { ExpiryTone } from '../format';
+import { Icon, Kicker, LiveDot, Skeleton, EmptyState, ErrorBanner, riseDelay } from '../components/ui';
+import type { LegacyOrder, LegacyProduct } from '../types';
 
-const STOCK_TONE = {
+const STOCK_TONE: Partial<Record<ExpiryTone, string>> = {
   brick: 'bg-brick-tint text-brick-deep',
-  ochre: 'bg-[#f2e4cb] text-[#8a5e17]',
+  ochre: 'bg-ochre-tint text-ochre-deep',
 };
 
 export default function Distributor() {
-  const [orders, setOrders] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [error, setError] = useState(null);
+  const [orders, setOrders] = useState<LegacyOrder[] | null>(null);
+  const [products, setProducts] = useState<LegacyProduct[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     try {
-      const [o, p] = await Promise.all([api('/orders'), api('/orders/products')]);
+      const [o, p] = await Promise.all([
+        legacyApi<LegacyOrder[]>('/orders'),
+        legacyApi<LegacyProduct[]>('/orders/products'),
+      ]);
       setOrders(o);
       setProducts(p);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError(errorText(err));
     }
   }
 
@@ -31,13 +37,13 @@ export default function Distributor() {
     return () => clearInterval(t);
   }, []);
 
-  async function fulfill(id) {
-    await api(`/orders/${id}/fulfill`, { method: 'POST' });
+  async function fulfill(id: number) {
+    await legacyApi<unknown>(`/orders/${id}/fulfill`, { method: 'POST' });
     load();
   }
 
   const list = orders || [];
-  const byArea = {};
+  const byArea: Record<string, LegacyOrder[]> = {};
   for (const o of list) (byArea[o.area] ||= []).push(o);
   const pending = list.filter((o) => o.status === 'pending');
   const fulfilled = list.filter((o) => o.status !== 'pending');
@@ -75,7 +81,7 @@ export default function Distributor() {
             <EmptyState
               icon="truck"
               title="No orders yet"
-              hint="When a retailer confirms a reorder on WhatsApp, it lands here in real time. Try it from the Retailer tab."
+              hint="When a retailer confirms a reorder on WhatsApp, it lands here in real time. Try it from the Simulator tab."
             />
           )}
 
@@ -101,7 +107,7 @@ export default function Distributor() {
                   {areaOrders.map((o, idx) => (
                     <div
                       key={o.id}
-                      style={{ '--i': idx }}
+                      style={riseDelay(idx)}
                       className={`rise grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-5 py-3.5 text-[15px] sm:grid-cols-[3.5rem_9rem_1fr_7rem_auto] ${
                         o.status === 'pending' ? 'bg-brick-tint/25' : ''
                       }`}
@@ -146,7 +152,13 @@ export default function Distributor() {
   );
 }
 
-function Stat({ label, value, tone }) {
+interface StatProps {
+  label: string;
+  value: string | number | null;
+  tone?: 'brick' | 'pine';
+}
+
+function Stat({ label, value, tone }: StatProps) {
   const color = tone === 'brick' ? 'text-brick' : tone === 'pine' ? 'text-pine' : 'text-ink';
   return (
     <div className="px-5 py-4 first:pl-0">
@@ -160,7 +172,7 @@ function Stat({ label, value, tone }) {
   );
 }
 
-function StockPanel({ products, loading }) {
+function StockPanel({ products, loading }: { products: LegacyProduct[]; loading: boolean }) {
   const max = Math.max(1, ...products.map((p) => p.stock_level));
   return (
     <aside className="h-fit lg:sticky lg:top-24">
@@ -198,7 +210,7 @@ function StockPanel({ products, loading }) {
                         {p.stock_level}
                       </span>
                       {flag && (
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STOCK_TONE[status.tone]}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STOCK_TONE[status.tone] ?? ''}`}>
                           {status.label}
                         </span>
                       )}

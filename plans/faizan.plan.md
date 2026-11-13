@@ -2,7 +2,7 @@
 
 **Role:** Core Engine Lead (proposal §9, Table 2)
 **Your frontend touchpoints:** your main work is backend (see
-[`faizan.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/faizan.plan.md) in `OrderWise-Backend`).
+[`faizan.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/plans/faizan.plan.md) in `OrderWise-Backend`).
 The proposal has each member own their module's frontend touchpoints. For the
 engine, that means **how decisions and explanations are shown** and an internal
 **trace/evaluation view**.

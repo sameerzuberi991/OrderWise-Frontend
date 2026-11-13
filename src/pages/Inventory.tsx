@@ -1,16 +1,25 @@
+// Uses legacyApi (the Node prototype's /inventory) until those endpoints are ported to FastAPI.
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api.js';
-import { fmtDate, expiryStatus } from '../format.js';
-import { Icon, Kicker, Skeleton, EmptyState, ErrorBanner } from '../components/ui.jsx';
+import type { FormEvent, ReactNode } from 'react';
+import { errorText, legacyApi } from '../api';
+import { expiryStatus } from '../format';
+import type { ExpiryTone } from '../format';
+import { Icon, Kicker, Skeleton, EmptyState, ErrorBanner, riseDelay } from '../components/ui';
+import type {
+  LegacyProduct,
+  LegacyProductForm,
+  LegacyProductPatch,
+  LegacyRemoveExpiredResponse,
+} from '../types';
 
-const TONE = {
+const TONE: Record<ExpiryTone, string> = {
   brick: 'bg-brick-tint text-brick-deep',
-  ochre: 'bg-[#f2e4cb] text-[#8a5e17]',
+  ochre: 'bg-ochre-tint text-ochre-deep',
   pine: 'bg-pine-tint text-pine',
   muted: 'bg-line/70 text-muted',
 };
 
-function StatusBadge({ date }) {
+function StatusBadge({ date }: { date: string | null }) {
   const s = expiryStatus(date);
   return (
     <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-medium ${TONE[s.tone]}`}>
@@ -19,22 +28,22 @@ function StatusBadge({ date }) {
   );
 }
 
-const EMPTY_FORM = { name: '', sku: '', unit_price: '', stock_level: '', expiry_date: '' };
+const EMPTY_FORM: LegacyProductForm = { name: '', sku: '', unit_price: '', stock_level: '', expiry_date: '' };
 
 export default function Inventory() {
-  const [items, setItems] = useState(null);
-  const [error, setError] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [formError, setFormError] = useState(null);
+  const [items, setItems] = useState<LegacyProduct[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [form, setForm] = useState<LegacyProductForm>(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function load() {
     try {
-      setItems(await api('/inventory'));
+      setItems(await legacyApi<LegacyProduct[]>('/inventory'));
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError(errorText(err));
     }
   }
 
@@ -42,40 +51,45 @@ export default function Inventory() {
     load();
   }, []);
 
-  async function addItem(e) {
+  async function addItem(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setFormError(null);
     try {
-      await api('/inventory', { method: 'POST', body: JSON.stringify(form) });
+      await legacyApi<unknown>('/inventory', { method: 'POST', body: JSON.stringify(form) });
       setForm(EMPTY_FORM);
       setNotice(`Added ${form.name.trim()}.`);
       await load();
     } catch (err) {
-      setFormError(err.message);
+      setFormError(errorText(err));
     } finally {
       setBusy(false);
     }
   }
 
-  async function patchItem(id, patch) {
-    const updated = await api(`/inventory/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
-    setItems((list) => list.map((p) => (p.id === id ? updated : p)));
+  async function patchItem(id: number, patch: LegacyProductPatch) {
+    const updated = await legacyApi<LegacyProduct>(`/inventory/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+    setItems((list) => list && list.map((p) => (p.id === id ? updated : p)));
   }
 
-  async function removeItem(id) {
-    await api(`/inventory/${id}`, { method: 'DELETE' });
-    setItems((list) => list.filter((p) => p.id !== id));
+  async function removeItem(id: number) {
+    await legacyApi<unknown>(`/inventory/${id}`, { method: 'DELETE' });
+    setItems((list) => list && list.filter((p) => p.id !== id));
   }
 
   async function removeExpired() {
     setBusy(true);
     try {
-      const { removed } = await api('/inventory/remove-expired', { method: 'POST' });
+      const { removed } = await legacyApi<LegacyRemoveExpiredResponse>('/inventory/remove-expired', {
+        method: 'POST',
+      });
       setNotice(removed ? `Removed ${removed} expired item${removed > 1 ? 's' : ''}.` : 'Nothing expired to remove.');
       await load();
     } catch (err) {
-      setError(err.message);
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -96,7 +110,7 @@ export default function Inventory() {
             {expiring > 0 && (
               <>
                 <span className="h-1 w-1 rounded-full bg-line-strong" />
-                <span className="text-[#8a5e17]">{expiring} expiring soon</span>
+                <span className="text-ochre-deep">{expiring} expiring soon</span>
               </>
             )}
             {expired > 0 && (
@@ -197,7 +211,7 @@ export default function Inventory() {
 const inputCls =
   'w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand';
 
-function Field({ label, children }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</span>
@@ -206,7 +220,14 @@ function Field({ label, children }) {
   );
 }
 
-function Row({ p, idx, onPatch, onRemove }) {
+interface RowProps {
+  p: LegacyProduct;
+  idx: number;
+  onPatch: (id: number, patch: LegacyProductPatch) => Promise<void>;
+  onRemove: (id: number) => Promise<void>;
+}
+
+function Row({ p, idx, onPatch, onRemove }: RowProps) {
   const [stock, setStock] = useState(String(p.stock_level));
   const [price, setPrice] = useState(String(p.unit_price));
   const [saving, setSaving] = useState(false);
@@ -214,7 +235,12 @@ function Row({ p, idx, onPatch, onRemove }) {
   useEffect(() => setStock(String(p.stock_level)), [p.stock_level]);
   useEffect(() => setPrice(String(p.unit_price)), [p.unit_price]);
 
-  async function commit(field, raw, current, parse) {
+  async function commit(
+    field: 'unit_price' | 'stock_level',
+    raw: string,
+    current: number,
+    parse: (s: string) => number | null
+  ) {
     const n = parse(raw);
     if (n === null || n === current) {
       setStock(String(p.stock_level));
@@ -229,18 +255,18 @@ function Row({ p, idx, onPatch, onRemove }) {
     }
   }
 
-  const parseStock = (s) => {
+  const parseStock = (s: string): number | null => {
     const n = parseInt(s, 10);
     return Number.isFinite(n) && n >= 0 ? n : null;
   };
-  const parsePrice = (s) => {
+  const parsePrice = (s: string): number | null => {
     const n = parseFloat(s);
     return Number.isFinite(n) && n > 0 ? n : null;
   };
 
   return (
     <div
-      style={{ '--i': idx }}
+      style={riseDelay(idx)}
       className="rise grid grid-cols-[1.7fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-4 px-5 py-3.5 text-[15px]"
     >
       <div className="min-w-0">
@@ -283,9 +309,9 @@ function Row({ p, idx, onPatch, onRemove }) {
 }
 
 // Two-tap remove so a stray click can't pull stock off the shelf.
-function RemoveButton({ onConfirm }) {
+function RemoveButton({ onConfirm }: { onConfirm: () => void }) {
   const [armed, setArmed] = useState(false);
-  const timer = useRef(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 

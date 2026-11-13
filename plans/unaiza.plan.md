@@ -2,7 +2,7 @@
 
 **Role:** WhatsApp / NLU Lead (proposal §9, Table 2)
 **Your frontend touchpoints:** your main work is backend (see
-[`unaiza.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/unaiza.plan.md) in `OrderWise-Backend`).
+[`unaiza.plan.md`](https://github.com/sameerzuberi991/OrderWise-Backend/blob/main/plans/unaiza.plan.md) in `OrderWise-Backend`).
 The retailer's real interface is WhatsApp itself. In this repo you own the **WhatsApp
 simulator** used for development, testing and demos, plus NLU debugging views.
 

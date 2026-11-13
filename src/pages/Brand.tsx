@@ -1,44 +1,57 @@
+// Uses legacyApi (the Node prototype's /analytics) until those endpoints are ported to FastAPI.
 import { useEffect, useState } from 'react';
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip,
 } from 'recharts';
-import { api } from '../api.js';
-import { Kicker, LiveDot, Skeleton, ErrorBanner } from '../components/ui.jsx';
+import type { CSSProperties, ReactNode } from 'react';
+import { errorText, legacyApi } from '../api';
+import { PKR } from '../format';
+import { Kicker, LiveDot, Skeleton, ErrorBanner, riseDelay } from '../components/ui';
+import type {
+  LegacyAnalyticsSummary,
+  LegacyAreaSales,
+  LegacyOrdersPerDay,
+  LegacyTopProduct,
+} from '../types';
 
-const PKR = (n) => `Rs ${Math.round(n).toLocaleString('en-PK')}`;
+// Not routed any more (the brand persona is out of scope); kept because the
+// distributor's demand overview will reuse these charts.
 
-// OrderWise palette (mirrors the tokens in index.css), validated for contrast on paper.
-const BRAND = '#087e4d';
-const TEAL = '#0e7266';
-const GRID = 'rgba(113, 129, 126, 0.16)';
-const MUTED = '#71817e';
-const INK = '#0c2626';
+// OrderWise palette — the tokens from index.css, so the charts follow the theme.
+const BRAND = 'var(--color-brand)';
+const TEAL = 'var(--color-pine)';
+const GRID = 'color-mix(in srgb, var(--color-muted) 16%, transparent)';
+const MUTED = 'var(--color-muted)';
+const INK = 'var(--color-ink)';
+const SURFACE = 'var(--color-surface)';
 
-const tooltipStyle = {
-  backgroundColor: '#ffffff',
-  border: '1px solid #e2e8e5',
+type PerDayPoint = LegacyOrdersPerDay & { label: string };
+
+const tooltipStyle: CSSProperties = {
+  backgroundColor: SURFACE,
+  border: '1px solid var(--color-line)',
   borderRadius: '0.6rem',
   color: INK,
   fontSize: '0.8rem',
   fontFamily: '"Geist Mono", monospace',
-  boxShadow: '0 12px 28px -12px rgba(12,38,38,0.18)',
+  boxShadow: '0 12px 28px -12px color-mix(in srgb, var(--color-ink) 18%, transparent)',
 };
 
 export default function Brand() {
-  const [summary, setSummary] = useState(null);
-  const [perDay, setPerDay] = useState(null);
-  const [topProducts, setTopProducts] = useState(null);
-  const [byArea, setByArea] = useState(null);
-  const [error, setError] = useState(null);
+  const [summary, setSummary] = useState<LegacyAnalyticsSummary | null>(null);
+  const [perDay, setPerDay] = useState<PerDayPoint[] | null>(null);
+  const [topProducts, setTopProducts] = useState<LegacyTopProduct[] | null>(null);
+  const [byArea, setByArea] = useState<LegacyAreaSales[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     try {
       const [s, d, t, a] = await Promise.all([
-        api('/analytics/summary'),
-        api('/analytics/orders-per-day'),
-        api('/analytics/top-products'),
-        api('/analytics/by-area'),
+        legacyApi<LegacyAnalyticsSummary>('/analytics/summary'),
+        legacyApi<LegacyOrdersPerDay[]>('/analytics/orders-per-day'),
+        legacyApi<LegacyTopProduct[]>('/analytics/top-products'),
+        legacyApi<LegacyAreaSales[]>('/analytics/by-area'),
       ]);
       setSummary(s);
       setPerDay(d.map((x) => ({ ...x, label: x.day.slice(5) })));
@@ -46,7 +59,7 @@ export default function Brand() {
       setByArea(a);
       setError(null);
     } catch (err) {
-      setError(err.message);
+      setError(errorText(err));
     }
   }
 
@@ -103,7 +116,7 @@ export default function Brand() {
                 <Area
                   type="monotone" dataKey="orders" name="Orders"
                   stroke={BRAND} strokeWidth={2} fill="url(#ordFill)"
-                  activeDot={{ r: 4, fill: BRAND, stroke: '#ffffff', strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: BRAND, stroke: SURFACE, strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -122,7 +135,7 @@ export default function Brand() {
                   type="category" dataKey="name" width={150}
                   tick={{ fill: INK, fontSize: 11 }} tickLine={false} axisLine={false}
                 />
-                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(140,132,122,0.08)' }} />
+                <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'color-mix(in srgb, var(--color-muted) 8%, transparent)' }} />
                 <Bar dataKey="quantity" name="Units" fill={TEAL} radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -150,7 +163,7 @@ export default function Brand() {
               </thead>
               <tbody className="divide-y divide-line">
                 {byArea.map((a, idx) => (
-                  <tr key={a.area} style={{ '--i': idx }} className="rise">
+                  <tr key={a.area} style={riseDelay(idx)} className="rise">
                     <td className="py-3 pr-4 font-medium text-ink">{a.area}</td>
                     <td className="tnum py-3 pr-4 text-right text-ink-soft">{a.orders}</td>
                     <td className="tnum py-3 pr-4 text-right text-ink-soft">{a.fulfilled}</td>
@@ -166,7 +179,7 @@ export default function Brand() {
   );
 }
 
-function Stat({ label, value }) {
+function Stat({ label, value }: { label: string; value: string | number | null | undefined }) {
   return (
     <div className="px-5 py-4 first:pl-0">
       <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</div>
@@ -179,7 +192,14 @@ function Stat({ label, value }) {
   );
 }
 
-function Panel({ title, sub, children, className = '' }) {
+interface PanelProps {
+  title: string;
+  sub: string;
+  children: ReactNode;
+  className?: string;
+}
+
+function Panel({ title, sub, children, className = '' }: PanelProps) {
   return (
     <div className={`rounded-xl border border-line bg-surface p-6 ${className}`}>
       <div className="mb-5 flex items-baseline justify-between">
