@@ -5,13 +5,14 @@ export type Role = 'retailer' | 'distributor';
 export interface User { id: number; phone: string; role: Role; retailer_id: number | null; name: string }
 export interface LoginResponse { access_token: string; token_type: 'bearer'; user: User }
 
-export type IntentType = 'order' | 'reorder' | 'price_query' | 'negotiate' | 'khata_query' | 'greeting' | 'other';
+export type IntentType = 'order' | 'reorder' | 'price_query' | 'negotiate' | 'khata_query' | 'greeting' | 'confirm' | 'cancel' | 'other';
 export type Language = 'en' | 'ur' | 'roman_ur' | 'mixed';
 export interface IntentItem { product_id: number | null; query: string | null; qty: number | null; unit: string | null }
 export interface Intent { type: IntentType; items: IntentItem[]; language: Language; raw_text: string }
 
 export type DecisionAction = 'assist_order' | 'suggest_discount' | 'send_reminder' | 'negotiate';
-export interface DecisionItem { product_id: number; name: string; qty: number; unit_price: number; line_total: number }
+/** qty in pieces; unit_price = list price; net_unit_price = after offers (never below floor). */
+export interface DecisionItem { product_id: number; name: string; qty: number; unit_price: number; net_unit_price: number; line_total: number }
 export interface AppliedOffer { offer_id: number; name: string; discount_amount: number }
 export interface Decision { action: DecisionAction; items: DecisionItem[]; price: number; applied_offers: AppliedOffer[]; explanation: string; trace_id: string }
 
@@ -195,6 +196,8 @@ export interface Product {
   category: string | null;
   unit_price: number;
   price_floor: number | null;
+  /** Pieces per carton/peti; null = not sold by the carton. */
+  pack_size: number | null;
   stock_level: number;
   expiry_flag: boolean;
   /** YYYY-MM-DD, or null when the item has no due date. */

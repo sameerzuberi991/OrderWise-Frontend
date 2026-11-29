@@ -77,6 +77,8 @@ reorder suggestions) plus the reconciliation v1 UI.
 > `/retailer/invoices` and `/retailer/invoices/:id`), and the distributor Orders and Inventory pages
 > now use the FastAPI backend. Suggestion explanations are plain text with a "Why?" toggle until
 > Faizan's shared `Explanation` component lands. Still open: the demo walkthrough.
+>
+> **29 Nov decisions (all accepted):** types updated the same day: `IntentType` gained `confirm` / `cancel`, `DecisionItem` gained `net_unit_price`, orders carry `source`, products carry `pack_size`. Routes keep their built names (`/me/...`).
 
 ## Phase 3 — Distributor dashboard + reconciliation v2 (Jan – Feb 2027)
 

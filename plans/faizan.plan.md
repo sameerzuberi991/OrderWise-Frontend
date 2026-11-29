@@ -9,6 +9,15 @@ engine, that means **how decisions and explanations are shown** and an internal
 
 ---
 
+## Decided on 29 Nov 2026
+
+The team accepted all proposed decisions; see `docs/shared-decisions.md` in
+OrderWise-Backend and the “Decided on 29 Nov” section of your backend plan.
+Frontend types changed the same day: `IntentType` gained `confirm` and `cancel`,
+`DecisionItem` gained `net_unit_price`, orders carry `source`, products carry `pack_size`.
+
+---
+
 ## Project phases (whole team)
 
 | # | Phase | When | Goal |
