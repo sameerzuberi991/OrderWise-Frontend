@@ -10,6 +10,8 @@ interface AuthContextValue {
   loading: boolean;
   /** Rejects with an Error whose message is safe to show to the user. */
   login: (phone: string, pin: string) => Promise<User>;
+  /** TEMPORARY (dev server only): sign in as a seeded demo account. */
+  demoLogin: (role: Role) => Promise<User>;
   logout: () => void;
 }
 
@@ -51,16 +53,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (phone: string, pin: string): Promise<User> => {
-    const res = await api<LoginResponse>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ phone, pin }),
-    });
+  const startSession = useCallback((res: LoginResponse): User => {
     setToken(res.access_token);
     setTokenState(res.access_token);
     setUser(res.user);
     return res.user;
   }, []);
+
+  const login = useCallback(
+    async (phone: string, pin: string): Promise<User> =>
+      startSession(
+        await api<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ phone, pin }) })
+      ),
+    [startSession]
+  );
+
+  const demoLogin = useCallback(
+    async (role: Role): Promise<User> =>
+      startSession(
+        await api<LoginResponse>('/dev/demo-login', { method: 'POST', body: JSON.stringify({ role }) })
+      ),
+    [startSession]
+  );
 
   const logout = useCallback(() => {
     setToken(null);
@@ -69,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token: user ? token : null, loading, login, logout }),
-    [user, token, loading, login, logout]
+    () => ({ user, token: user ? token : null, loading, login, demoLogin, logout }),
+    [user, token, loading, login, demoLogin, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

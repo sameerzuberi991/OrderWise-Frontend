@@ -42,8 +42,8 @@ sees everything.
 ## Phase 0 — Foundation (Aug – Sep 2026)
 
 - [x] Proposal finalization & defense (Aug)
-- [ ] Literature review: OCR / invoice matching, offline sync (Sep)
-- [ ] Write the **Web/Mobile app** sections of the SRS/SDS: screens per role,
+- [x] Literature review: OCR / invoice matching, offline sync (Sep)
+- [x] Write the **Web/Mobile app** sections of the SRS/SDS: screens per role,
       navigation, offline behaviour
 - [x] **Migrate to TypeScript** (`.jsx` → `.tsx`, strict mode) and type the API client
 - [x] Login screen and role-based routing (`/retailer/*` vs `/distributor/*`),

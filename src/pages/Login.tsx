@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import type { Role } from '../types';
 import { Navigate } from 'react-router-dom';
 import { errorText } from '../api';
 import { roleHome, useAuth } from '../auth';
@@ -8,8 +9,14 @@ import { BrandMark, Icon, Kicker, SessionLoading } from '../components/ui';
 const inputCls =
   'w-full rounded-lg border border-line bg-paper px-3.5 py-3 text-base text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand disabled:opacity-60';
 
+// TEMPORARY: the accounts created by the backend seed (python -m app.seed).
+const DEMO_ACCOUNTS: { role: Role; label: string; name: string; phone: string }[] = [
+  { role: 'retailer', label: 'Log in as retailer', name: 'Bismillah Kiryana Store', phone: '923001111111' },
+  { role: 'distributor', label: 'Log in as distributor', name: 'OrderWise Distributor', phone: '923000000000' },
+];
+
 export default function Login() {
-  const { user, loading, login } = useAuth();
+  const { user, loading, login, demoLogin } = useAuth();
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -20,6 +27,17 @@ export default function Login() {
   if (user) return <Navigate to={roleHome(user.role)} replace />;
 
   const canSubmit = phone.trim() !== '' && pin !== '' && !submitting;
+
+  async function signInAsDemo(role: Role) {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await demoLogin(role);
+    } catch (err) {
+      setError(errorText(err));
+      setSubmitting(false);
+    }
+  }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -118,6 +136,29 @@ export default function Login() {
               )}
             </button>
           </form>
+
+          {/* TEMPORARY: one-click demo accounts from the seed. Dev server only; remove before release. */}
+          {import.meta.env.DEV && (
+            <section aria-label="Demo accounts" className="mt-5 rounded-xl border border-dashed border-line-strong p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Demo accounts (development)</p>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {DEMO_ACCOUNTS.map((a) => (
+                  <button
+                    key={a.role}
+                    type="button"
+                    onClick={() => void signInAsDemo(a.role)}
+                    disabled={submitting}
+                    className="flex flex-col items-start rounded-lg border border-line bg-surface px-3.5 py-2.5 text-left transition-colors hover:border-brand disabled:opacity-50"
+                  >
+                    <span className="text-sm font-medium text-ink">{a.label}</span>
+                    <span className="tnum text-xs text-muted">
+                      {a.name} · {a.phone}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
     </div>
