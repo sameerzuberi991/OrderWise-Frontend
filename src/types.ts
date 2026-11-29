@@ -28,7 +28,8 @@ export interface DecisionTrace {
 
 export type OrderStatus = 'pending' | 'fulfilled';
 export interface OrderItem { product_id: number; name: string; quantity: number; unit_price: number; line_total: number }
-export interface Order { id: number; status: OrderStatus; created_at: string; items: OrderItem[]; total: number }
+export type OrderSource = 'whatsapp' | 'web';
+export interface Order { id: number; status: OrderStatus; source: OrderSource; created_at: string; items: OrderItem[]; total: number }
 
 /** POST /me/orders body. */
 export interface NewOrderRequest { items: { product_id: number; quantity: number }[] }
@@ -168,6 +169,7 @@ export interface DeskOrderLine { name: string; quantity: number }
 export interface DeskOrder {
   id: number;
   status: OrderStatus;
+  source: OrderSource;
   created_at: string;
   retailer: string;
   area: string;
