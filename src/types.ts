@@ -22,47 +22,201 @@ export interface DecisionTrace {
 }
 
 // ---------------------------------------------------------------------------
-// Legacy Node prototype responses (legacyApi). Inferred from how the existing
-// pages use them; they go away as each endpoint is ported to FastAPI.
+// Retailer: /me/* (orders, khata, offers, reorder suggestions)
+// Money and quantity fields are JSON numbers. Datetimes are ISO strings.
 // ---------------------------------------------------------------------------
 
-export interface LegacyOrderItem { name: string; quantity: number }
-export interface LegacyOrder {
+export type OrderStatus = 'pending' | 'fulfilled';
+export interface OrderItem { product_id: number; name: string; quantity: number; unit_price: number; line_total: number }
+export interface Order { id: number; status: OrderStatus; created_at: string; items: OrderItem[]; total: number }
+
+/** POST /me/orders body. */
+export interface NewOrderRequest { items: { product_id: number; quantity: number }[] }
+/** `quantity` is below `requested` when it was capped at stock. */
+export interface AddedLine { product_id: number; name: string; quantity: number; requested: number; unit_price: number }
+export interface SkippedLine { product_id: number; name: string; reason: string }
+/** Response of POST /me/orders and POST /me/orders/{id}/reorder. */
+export interface PlaceOrderResponse { order: Order; added: AddedLine[]; skipped: SkippedLine[] }
+
+export type KhataEntryType = 'debit' | 'credit' | 'adjustment';
+export interface KhataEntry {
   id: number;
-  retailer: string;
-  area: string;
-  /** 'pending' until fulfilled; anything else is treated as done. */
-  status: string;
-  total: number;
-  items: LegacyOrderItem[];
+  created_at: string;
+  entry_type: KhataEntryType;
+  /** Signed: positive adds to what the retailer owes, negative reduces it. */
+  amount: number;
+  note: string | null;
+  order_id: number | null;
+  balance_after: number;
+}
+/** `balance` > 0 means the retailer owes the distributor. Entries newest first. */
+export interface Khata { balance: number; entries: KhataEntry[] }
+
+export interface Offer {
+  offer_id: number;
+  name: string;
+  /** Product name, "All <category>", or "Everything". */
+  applies_to: string;
+  product_id: number | null;
+  discount_type: 'percent' | 'flat';
+  discount_value: number;
+  min_qty: number;
+  ends_at: string | null;
+  explanation: string;
 }
 
-export interface LegacyProduct {
+export interface ReorderSuggestion {
+  product_id: number;
+  name: string;
+  unit_price: number;
+  quantity: number;
+  times_ordered: number;
+  last_ordered_at: string;
+  explanation: string;
+  trace_id: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Retailer: invoice reconciliation (/me/invoices)
+// ---------------------------------------------------------------------------
+
+export type InvoiceSource = 'ocr' | 'manual';
+export type InvoiceStatus = 'uploaded' | 'processing' | 'extracted' | 'reconciled' | 'failed';
+export type ReconciliationOutcome =
+  | 'matched'
+  | 'qty_mismatch'
+  | 'price_mismatch'
+  | 'missing_in_order'
+  | 'missing_in_invoice'
+  | 'total_mismatch';
+
+export interface InvoiceSummary {
+  id: number;
+  created_at: string;
+  source: InvoiceSource;
+  status: InvoiceStatus;
+  invoice_number: string | null;
+  /** YYYY-MM-DD */
+  invoice_date: string | null;
+  total: number | null;
+  order_id: number | null;
+  /** Number of differences found. */
+  flagged: number;
+  error: string | null;
+}
+
+export interface InvoiceLine {
+  id: number;
+  line_no: number;
+  description: string;
+  product_id: number | null;
+  product_name: string | null;
+  quantity: number;
+  unit_price: number | null;
+  line_total: number | null;
+}
+
+export interface ReconciliationResult {
+  id: number;
+  /** null for whole-order rows (missing from invoice, total mismatch). */
+  invoice_line_id: number | null;
+  result: ReconciliationOutcome;
+  expected: Record<string, unknown>;
+  actual: Record<string, unknown>;
+  explanation: string;
+  trace_id: string | null;
+}
+
+export interface InvoiceTotals {
+  invoice_total: number | null;
+  order_total: number | null;
+  khata_charged: number | null;
+  matched: number;
+  flagged: number;
+}
+
+export interface InvoiceDetail extends InvoiceSummary {
+  lines: InvoiceLine[];
+  results: ReconciliationResult[];
+  order: Order | null;
+  totals: InvoiceTotals;
+}
+
+export interface ManualInvoiceLineIn {
+  description: string;
+  product_id?: number | null;
+  quantity: number;
+  unit_price?: number | null;
+  line_total?: number | null;
+}
+/** POST /me/invoices/manual body. */
+export interface ManualInvoiceRequest {
+  invoice_number?: string | null;
+  invoice_date?: string | null;
+  total?: number | null;
+  order_id?: number | null;
+  lines: ManualInvoiceLineIn[];
+}
+/** POST /me/invoices/{id}/reconcile body. null = pick the best-matching order. */
+export interface ReconcileRequest { order_id: number | null }
+
+// ---------------------------------------------------------------------------
+// Distributor: /orders and /inventory
+// ---------------------------------------------------------------------------
+
+export interface DeskOrderLine { name: string; quantity: number }
+export interface DeskOrder {
+  id: number;
+  status: OrderStatus;
+  created_at: string;
+  retailer: string;
+  area: string;
+  total: number;
+  items: DeskOrderLine[];
+}
+/** GET /orders/products: the stock sidebar. */
+export interface StockLevel {
+  id: number;
+  name: string;
+  stock_level: number;
+  /** Due within 30 days, or already past. */
+  expiry_flag: boolean;
+  /** YYYY-MM-DD, or null when the item has no due date. */
+  expiry_date: string | null;
+}
+export interface FulfilResponse { id: number; status: OrderStatus }
+
+export interface Product {
   id: number;
   name: string;
   sku: string;
+  category: string | null;
   unit_price: number;
+  price_floor: number | null;
   stock_level: number;
-  /** YYYY-MM-DD, or null/empty when the item has no due date. */
+  expiry_flag: boolean;
+  /** YYYY-MM-DD, or null when the item has no due date. */
   expiry_date: string | null;
+  active: boolean;
 }
-
 /** POST /inventory body: the raw form values, parsed by the server. */
-export interface LegacyProductForm {
+export interface ProductForm {
   name: string;
   sku: string;
   unit_price: string;
   stock_level: string;
   expiry_date: string;
 }
-export type LegacyProductPatch = Partial<Pick<LegacyProduct, 'unit_price' | 'stock_level'>> & {
+/** PATCH /inventory/{id} body. An empty expiry_date clears the date. */
+export type ProductPatch = Partial<Pick<Product, 'name' | 'unit_price' | 'stock_level'>> & {
   expiry_date?: string;
 };
-export interface LegacyRemoveExpiredResponse { removed: number }
+export interface RemoveExpiredResponse { removed: number; items: string[] }
+
+// ---------------------------------------------------------------------------
+// Legacy Node prototype responses (legacyApi). Only the WhatsApp simulator
+// still uses it; this goes away when the webhook is ported to FastAPI.
+// ---------------------------------------------------------------------------
 
 export interface LegacyWebhookResponse { replies?: string[] }
 
-export interface LegacyAnalyticsSummary { ordersThisWeek: number; valueThisWeek: number; activeRetailers: number }
-export interface LegacyOrdersPerDay { day: string; orders: number }
-export interface LegacyTopProduct { name: string; quantity: number }
-export interface LegacyAreaSales { area: string; orders: number; fulfilled: number; value: number }

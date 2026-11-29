@@ -5,6 +5,8 @@ import Inventory from './pages/Inventory';
 import Login from './pages/Login';
 import WhatsAppSimulator from './pages/WhatsAppSimulator';
 import RetailerHome from './pages/retailer/RetailerHome';
+import InvoiceDetailPage from './pages/retailer/invoices/InvoiceDetailPage';
+import InvoicesPage from './pages/retailer/invoices/InvoicesPage';
 import { BrandMark, Icon, SessionLoading } from './components/ui';
 import type { IconName } from './components/ui';
 import type { Role } from './types';
@@ -19,7 +21,10 @@ interface Tab {
 
 // Each role sees only its own tabs.
 const TABS: Record<Role, Tab[]> = {
-  retailer: [{ to: '/retailer', label: 'Home', icon: 'store', end: true }],
+  retailer: [
+    { to: '/retailer', label: 'Home', icon: 'store', end: true },
+    { to: '/retailer/invoices', label: 'Invoices', icon: 'receipt' },
+  ],
   distributor: [
     { to: '/distributor', label: 'Orders', icon: 'truck', end: true },
     { to: '/distributor/inventory', label: 'Inventory', icon: 'box' },
@@ -37,6 +42,8 @@ export default function App() {
 
         <Route path="/retailer" element={<RequireRole role="retailer" />}>
           <Route index element={<RetailerHome />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         </Route>
 
         <Route path="/distributor" element={<RequireRole role="distributor" />}>

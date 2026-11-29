@@ -2,7 +2,7 @@
 //
 // Two backends exist during the transition:
 //   api()       → the FastAPI backend (auth + everything new)
-//   legacyApi() → the old Node prototype (orders, inventory, analytics, webhook)
+//   legacyApi() → the old Node prototype: only the WhatsApp simulator's webhook
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 export const LEGACY_API_URL = import.meta.env.VITE_LEGACY_API_URL || 'http://localhost:3001';
@@ -105,7 +105,8 @@ async function errorMessage(
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const sentToken = token;
   const headers = new Headers(options.headers);
-  if (options.body != null && !headers.has('Content-Type')) {
+  // FormData: leave Content-Type unset so the browser adds the multipart boundary.
+  if (options.body != null && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (sentToken) headers.set('Authorization', `Bearer ${sentToken}`);

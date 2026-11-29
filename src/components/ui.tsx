@@ -102,6 +102,25 @@ const paths = {
       <path d="M10 12h10M16 8l4 4-4 4" />
     </>
   ),
+  receipt: (
+    <>
+      <path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z" />
+      <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+    </>
+  ),
+  camera: (
+    <>
+      <path d="M3.5 8.5A1.5 1.5 0 0 1 5 7h2.5L9 4.5h6L16.5 7H19a1.5 1.5 0 0 1 1.5 1.5v9.5A1.5 1.5 0 0 1 19 19.5H5A1.5 1.5 0 0 1 3.5 18z" />
+      <circle cx="12" cy="13" r="3.5" />
+    </>
+  ),
+  pencil: (
+    <>
+      <path d="M4.5 19.5 5.5 15 16 4.5l3.5 3.5L9 18.5z" />
+      <path d="M13.5 7l3.5 3.5" />
+    </>
+  ),
+  chevron: <path d="M6.5 9.5 12 15l5.5-5.5" />,
 };
 
 export type IconName = keyof typeof paths;
@@ -191,6 +210,69 @@ export function ErrorBanner({ message }: { message: string | null | undefined })
       <Icon name="alert" className="h-4 w-4 shrink-0" />
       <span className="truncate">{message}</span>
     </div>
+  );
+}
+
+// Error with a Retry button, for a panel or page whose request failed.
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-brick/25 bg-brick-tint/60 px-3 py-2.5 text-sm text-brick-deep"
+    >
+      <Icon name="alert" className="h-4 w-4 shrink-0" />
+      <span className="min-w-0 flex-1 break-words">{message}</span>
+      {onRetry && (
+        <button type="button" onClick={onRetry} className={`${BUTTON.secondary} py-1.5`}>
+          <Icon name="refresh" className="h-4 w-4" />
+          Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Small rounded status label. Colour comes only from the brand tokens.
+export type BadgeTone = 'pine' | 'brick' | 'ochre' | 'muted' | 'brand';
+const BADGE_TONE: Record<BadgeTone, string> = {
+  pine: 'bg-pine-tint text-pine',
+  brick: 'bg-brick-tint text-brick-deep',
+  ochre: 'bg-ochre-tint text-ochre-deep',
+  muted: 'bg-line/70 text-muted',
+  brand: 'bg-brand-tint text-brand-deep',
+};
+
+export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${BADGE_TONE[tone]}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-all active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
+export const BUTTON = {
+  primary: `${BUTTON_BASE} bg-ink text-paper hover:bg-ink-soft`,
+  secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:bg-line/50`,
+  ghost: `${BUTTON_BASE} text-muted hover:bg-line/60 hover:text-ink`,
+} as const;
+
+const INPUT_BASE =
+  'w-full min-w-0 rounded-lg border bg-paper px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand';
+export const inputCls = `${INPUT_BASE} border-line`;
+/** The same input, outlined as invalid. */
+export const invalidInputCls = `${INPUT_BASE} border-brick`;
+
+// A labelled form control: the label wraps the input, so it needs no id.
+export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</span>
+      {children}
+    </label>
   );
 }
 

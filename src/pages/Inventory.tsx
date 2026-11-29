@@ -1,16 +1,12 @@
-// Uses legacyApi (the Node prototype's /inventory) until those endpoints are ported to FastAPI.
+// Distributor stock room: add, edit, remove and expire products.
+// Talks to the FastAPI backend (/inventory).
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { errorText, legacyApi } from '../api';
+import type { FormEvent } from 'react';
+import { api, errorText } from '../api';
 import { expiryStatus } from '../format';
 import type { ExpiryTone } from '../format';
-import { Icon, Kicker, Skeleton, EmptyState, ErrorBanner, riseDelay } from '../components/ui';
-import type {
-  LegacyProduct,
-  LegacyProductForm,
-  LegacyProductPatch,
-  LegacyRemoveExpiredResponse,
-} from '../types';
+import { Icon, Kicker, Skeleton, EmptyState, ErrorBanner, Field, inputCls, riseDelay } from '../components/ui';
+import type { Product, ProductForm, ProductPatch, RemoveExpiredResponse } from '../types';
 
 const TONE: Record<ExpiryTone, string> = {
   brick: 'bg-brick-tint text-brick-deep',
@@ -28,19 +24,19 @@ function StatusBadge({ date }: { date: string | null }) {
   );
 }
 
-const EMPTY_FORM: LegacyProductForm = { name: '', sku: '', unit_price: '', stock_level: '', expiry_date: '' };
+const EMPTY_FORM: ProductForm = { name: '', sku: '', unit_price: '', stock_level: '', expiry_date: '' };
 
 export default function Inventory() {
-  const [items, setItems] = useState<LegacyProduct[] | null>(null);
+  const [items, setItems] = useState<Product[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [form, setForm] = useState<LegacyProductForm>(EMPTY_FORM);
+  const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   async function load() {
     try {
-      setItems(await legacyApi<LegacyProduct[]>('/inventory'));
+      setItems(await api<Product[]>('/inventory'));
       setError(null);
     } catch (err) {
       setError(errorText(err));
@@ -56,7 +52,7 @@ export default function Inventory() {
     setBusy(true);
     setFormError(null);
     try {
-      await legacyApi<unknown>('/inventory', { method: 'POST', body: JSON.stringify(form) });
+      await api<Product>('/inventory', { method: 'POST', body: JSON.stringify(form) });
       setForm(EMPTY_FORM);
       setNotice(`Added ${form.name.trim()}.`);
       await load();
@@ -67,23 +63,35 @@ export default function Inventory() {
     }
   }
 
-  async function patchItem(id: number, patch: LegacyProductPatch) {
-    const updated = await legacyApi<LegacyProduct>(`/inventory/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(patch),
-    });
-    setItems((list) => list && list.map((p) => (p.id === id ? updated : p)));
+  /** Resolves false (and shows the server's message) when the edit is rejected. */
+  async function patchItem(id: number, patch: ProductPatch): Promise<boolean> {
+    try {
+      const updated = await api<Product>(`/inventory/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+      setItems((list) => list && list.map((p) => (p.id === id ? updated : p)));
+      setError(null);
+      return true;
+    } catch (err) {
+      setError(errorText(err)); // e.g. a price below the product's price floor
+      return false;
+    }
   }
 
   async function removeItem(id: number) {
-    await legacyApi<unknown>(`/inventory/${id}`, { method: 'DELETE' });
-    setItems((list) => list && list.filter((p) => p.id !== id));
+    try {
+      await api<unknown>(`/inventory/${id}`, { method: 'DELETE' });
+      setItems((list) => list && list.filter((p) => p.id !== id));
+    } catch (err) {
+      setError(errorText(err));
+    }
   }
 
   async function removeExpired() {
     setBusy(true);
     try {
-      const { removed } = await legacyApi<LegacyRemoveExpiredResponse>('/inventory/remove-expired', {
+      const { removed } = await api<RemoveExpiredResponse>('/inventory/remove-expired', {
         method: 'POST',
       });
       setNotice(removed ? `Removed ${removed} expired item${removed > 1 ? 's' : ''}.` : 'Nothing expired to remove.');
@@ -188,7 +196,7 @@ export default function Inventory() {
           <EmptyState icon="box" title="No stock yet" hint="Add your first item using the form above." />
         ) : (
           <div className="overflow-hidden rounded-xl border border-line bg-surface">
-            <div className="grid grid-cols-[1.7fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-4 border-b border-line px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+            <div className="hidden grid-cols-[1.7fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-4 border-b border-line px-5 py-2.5 text-[11px] lg:grid font-semibold uppercase tracking-[0.12em] text-muted">
               <span>Item</span>
               <span className="text-right">Price (Rs)</span>
               <span className="text-right">In stock</span>
@@ -208,22 +216,10 @@ export default function Inventory() {
   );
 }
 
-const inputCls =
-  'w-full rounded-lg border border-line bg-paper px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand';
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</span>
-      {children}
-    </label>
-  );
-}
-
 interface RowProps {
-  p: LegacyProduct;
+  p: Product;
   idx: number;
-  onPatch: (id: number, patch: LegacyProductPatch) => Promise<void>;
+  onPatch: (id: number, patch: ProductPatch) => Promise<boolean>;
   onRemove: (id: number) => Promise<void>;
 }
 
@@ -241,18 +237,16 @@ function Row({ p, idx, onPatch, onRemove }: RowProps) {
     current: number,
     parse: (s: string) => number | null
   ) {
-    const n = parse(raw);
-    if (n === null || n === current) {
+    const reset = () => {
       setStock(String(p.stock_level));
       setPrice(String(p.unit_price));
-      return;
-    }
+    };
+    const n = parse(raw);
+    if (n === null || n === current) return reset();
     setSaving(true);
-    try {
-      await onPatch(p.id, { [field]: n });
-    } finally {
-      setSaving(false);
-    }
+    const ok = await onPatch(p.id, { [field]: n });
+    setSaving(false);
+    if (!ok) reset();
   }
 
   const parseStock = (s: string): number | null => {
@@ -264,49 +258,66 @@ function Row({ p, idx, onPatch, onRemove }: RowProps) {
     return Number.isFinite(n) && n > 0 ? n : null;
   };
 
+  // A stacked card on phones; one table row from lg up (see the header in Inventory).
   return (
     <div
       style={riseDelay(idx)}
-      className="rise grid grid-cols-[1.7fr_0.9fr_1fr_1.1fr_1fr_auto] items-center gap-4 px-5 py-3.5 text-[15px]"
+      className="rise grid grid-cols-[1fr_1fr_5.5rem] items-end gap-3 px-4 py-4 text-[15px] lg:grid-cols-[1.7fr_0.9fr_1fr_1.1fr_1fr_auto] lg:items-center lg:gap-4 lg:px-5 lg:py-3.5"
     >
-      <div className="min-w-0">
+      <div className="col-span-2 min-w-0 self-center lg:col-span-1">
         <div className="truncate font-medium text-ink">{p.name}</div>
         <div className="font-mono text-[11px] uppercase tracking-wide text-muted">{p.sku}</div>
       </div>
-      <div className="flex items-center justify-end gap-1">
-        <span className="text-[12px] text-muted">Rs</span>
-        <input
-          value={price}
-          onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ''))}
-          onBlur={() => commit('unit_price', price, p.unit_price, parsePrice)}
-          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          disabled={saving}
-          className="tnum w-20 rounded-md border border-line bg-paper px-2 py-1 text-right text-ink outline-none transition-colors focus:border-brand disabled:opacity-50"
-        />
+      <div className="order-first col-start-3 row-start-1 flex justify-end self-center lg:order-last lg:col-auto lg:row-auto">
+        <RemoveButton onConfirm={() => onRemove(p.id)} />
       </div>
-      <div className="flex justify-end">
+      <label className="flex flex-col gap-1 lg:items-end">
+        <span className={cellLabel}>Price (Rs)</span>
+        <span className="flex items-center gap-1">
+          <span className="hidden text-[12px] text-muted lg:inline">Rs</span>
+          <input
+            value={price}
+            inputMode="decimal"
+            onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ''))}
+            onBlur={() => commit('unit_price', price, p.unit_price, parsePrice)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            disabled={saving}
+            className={`${cellInput} w-full lg:w-20`}
+          />
+        </span>
+      </label>
+      <label className="flex flex-col gap-1 lg:items-end">
+        <span className={cellLabel}>In stock</span>
         <input
           value={stock}
+          inputMode="numeric"
           onChange={(e) => setStock(e.target.value.replace(/[^\d]/g, ''))}
           onBlur={() => commit('stock_level', stock, p.stock_level, parseStock)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           disabled={saving}
-          className="tnum w-20 rounded-md border border-line bg-paper px-2 py-1 text-right text-ink outline-none transition-colors focus:border-brand disabled:opacity-50"
+          className={`${cellInput} w-full lg:w-20`}
         />
-      </div>
-      <input
-        type="date"
-        value={p.expiry_date || ''}
-        onChange={(e) => onPatch(p.id, { expiry_date: e.target.value })}
-        className="rounded-md border border-line bg-paper px-2 py-1 text-[13px] text-ink outline-none transition-colors focus:border-brand"
-      />
-      <span><StatusBadge date={p.expiry_date} /></span>
-      <div className="flex justify-end">
-        <RemoveButton onConfirm={() => onRemove(p.id)} />
-      </div>
+      </label>
+      <span className="flex justify-end lg:order-none lg:justify-start">
+        <StatusBadge date={p.expiry_date} />
+      </span>
+      <label className="col-span-3 flex flex-col gap-1 lg:col-span-1 lg:row-start-1 lg:col-start-4">
+        <span className={cellLabel}>Due date</span>
+        <input
+          type="date"
+          value={p.expiry_date || ''}
+          onChange={(e) => onPatch(p.id, { expiry_date: e.target.value })}
+          className="w-full min-w-0 rounded-md border border-line bg-paper px-2 py-1.5 text-[13px] text-ink outline-none transition-colors focus:border-brand lg:py-1"
+        />
+      </label>
     </div>
   );
 }
+
+// Visible above each field on phones; screen-reader only in the lg table (the header names the column).
+const cellLabel = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-muted lg:sr-only';
+const cellInput =
+  'tnum rounded-md border border-line bg-paper px-2 py-1.5 text-right text-ink outline-none transition-colors focus:border-brand disabled:opacity-50 lg:py-1';
 
 // Two-tap remove so a stray click can't pull stock off the shelf.
 function RemoveButton({ onConfirm }: { onConfirm: () => void }) {

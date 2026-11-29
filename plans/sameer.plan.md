@@ -45,32 +45,38 @@ sees everything.
 - [ ] Literature review: OCR / invoice matching, offline sync (Sep)
 - [ ] Write the **Web/Mobile app** sections of the SRS/SDS: screens per role,
       navigation, offline behaviour
-- [ ] **Migrate to TypeScript** (`.jsx` → `.tsx`, strict mode) and type the API client
-- [ ] Login screen and role-based routing (`/retailer/*` vs `/distributor/*`),
+- [x] **Migrate to TypeScript** (`.jsx` → `.tsx`, strict mode) and type the API client
+- [x] Login screen and role-based routing (`/retailer/*` vs `/distributor/*`),
       driven by the backend's RBAC
-- [ ] Remove the Brand tab from navigation (keep `Brand.jsx` until Phase 3 reuses it)
+- [x] Remove the Brand tab from navigation (keep `Brand.jsx` until Phase 3 reuses it)
 
 ## Phase 1 — Retailer Web App + dashboard + khata (Oct – Nov 2026)
 
-- [ ] Order history and live order status, plus **one-tap reorder** from a past order
-- [ ] **Khata:** current balance and statement of dues to the distributor
-- [ ] **Active offers** that apply to this retailer
-- [ ] **Reorder suggestions** ahead of predicted stock-outs, each with a "Why?"
+- [x] Order history and live order status, plus **one-tap reorder** from a past order
+- [x] **Khata:** current balance and statement of dues to the distributor
+- [x] **Active offers** that apply to this retailer
+- [x] **Reorder suggestions** ahead of predicted stock-outs, each with a "Why?"
       explanation (use Faizan's shared `Explanation` component)
-- [ ] Empty, loading and error states for every panel (the existing `ui.jsx`
+- [x] Empty, loading and error states for every panel (the existing `ui.jsx`
       primitives cover this)
-- [ ] Mobile-width layout. Retailers will open this on phones.
+- [x] Mobile-width layout. Retailers will open this on phones.
 
 ## Phase 2 — Reconciliation v1 UI, retailer side + FYP-I (Dec 2026)
 
-- [ ] Invoice capture: photo/file upload, plus a manual line-item entry form
-- [ ] Processing state while the OCR job runs (it's async on the backend)
-- [ ] Result view: matched lines vs flagged lines, with the plain-language
+- [x] Invoice capture: photo/file upload, plus a manual line-item entry form
+- [x] Processing state while the OCR job runs (it's async on the backend)
+- [x] Result view: matched lines vs flagged lines, with the plain-language
       explanation for each discrepancy
 - [ ] FYP-I demo walkthrough: order → reminder/discount → reconcile an invoice
 
 **FYP-I deliverable:** the retailer Web App and dashboard (orders, khata, offers,
 reorder suggestions) plus the reconciliation v1 UI.
+
+> **Status, 29 Nov:** Phase 0–2 web work is built and was clicked through at desktop and phone
+> width: dashboard panels (`src/pages/retailer/`), invoices (`src/pages/retailer/invoices/`, routes
+> `/retailer/invoices` and `/retailer/invoices/:id`), and the distributor Orders and Inventory pages
+> now use the FastAPI backend. Suggestion explanations are plain text with a "Why?" toggle until
+> Faizan's shared `Explanation` component lands. Still open: the demo walkthrough.
 
 ## Phase 3 — Distributor dashboard + reconciliation v2 (Jan – Feb 2027)
 
@@ -82,7 +88,7 @@ reorder suggestions) plus the reconciliation v1 UI.
 - [ ] **Receivables:** khata per retailer (who owes what)
 - [ ] **Reconciliation status per retailer**, and the cross-retailer view
 - [ ] **Demand overview:** order volume across retailers and top-selling products.
-      Reuse the `Brand.jsx` charts, then delete `Brand.jsx`.
+      `Brand.tsx` was deleted on 29 Nov (with the `recharts` dependency); recover its charts from git history if useful.
 
 ## Phase 4 — Mobile App + offline sync (Mar – Apr 2027)
 

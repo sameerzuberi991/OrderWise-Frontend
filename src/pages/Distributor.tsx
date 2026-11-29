@@ -1,10 +1,11 @@
-// Uses legacyApi (the Node prototype's /orders) until those endpoints are ported to FastAPI.
+// Distributor order desk: incoming orders by route, fulfil, stock sidebar.
+// Talks to the FastAPI backend (/orders, /orders/products).
 import { useEffect, useState } from 'react';
-import { errorText, legacyApi } from '../api';
+import { api, errorText } from '../api';
 import { PKR, fmtDate, expiryStatus } from '../format';
 import type { ExpiryTone } from '../format';
 import { Icon, Kicker, LiveDot, Skeleton, EmptyState, ErrorBanner, riseDelay } from '../components/ui';
-import type { LegacyOrder, LegacyProduct } from '../types';
+import type { DeskOrder, FulfilResponse, StockLevel } from '../types';
 
 const STOCK_TONE: Partial<Record<ExpiryTone, string>> = {
   brick: 'bg-brick-tint text-brick-deep',
@@ -12,15 +13,18 @@ const STOCK_TONE: Partial<Record<ExpiryTone, string>> = {
 };
 
 export default function Distributor() {
-  const [orders, setOrders] = useState<LegacyOrder[] | null>(null);
-  const [products, setProducts] = useState<LegacyProduct[]>([]);
+  const [orders, setOrders] = useState<DeskOrder[] | null>(null);
+  const [products, setProducts] = useState<StockLevel[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [fulfilling, setFulfilling] = useState<number | null>(null);
+  // Kept apart from `error` so the next successful poll doesn't wipe it.
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     try {
       const [o, p] = await Promise.all([
-        legacyApi<LegacyOrder[]>('/orders'),
-        legacyApi<LegacyProduct[]>('/orders/products'),
+        api<DeskOrder[]>('/orders'),
+        api<StockLevel[]>('/orders/products'),
       ]);
       setOrders(o);
       setProducts(p);
@@ -38,12 +42,20 @@ export default function Distributor() {
   }, []);
 
   async function fulfill(id: number) {
-    await legacyApi<unknown>(`/orders/${id}/fulfill`, { method: 'POST' });
+    setFulfilling(id);
+    setActionError(null);
+    try {
+      await api<FulfilResponse>(`/orders/${id}/fulfill`, { method: 'POST' });
+    } catch (err) {
+      setActionError(errorText(err)); // e.g. 409: already fulfilled elsewhere
+    } finally {
+      setFulfilling(null);
+    }
     load();
   }
 
   const list = orders || [];
-  const byArea: Record<string, LegacyOrder[]> = {};
+  const byArea: Record<string, DeskOrder[]> = {};
   for (const o of list) (byArea[o.area] ||= []).push(o);
   const pending = list.filter((o) => o.status === 'pending');
   const fulfilled = list.filter((o) => o.status !== 'pending');
@@ -63,14 +75,20 @@ export default function Distributor() {
             <LiveDot label="refreshes 5s" />
           </p>
         </div>
-        <ErrorBanner message={error} />
+        <div aria-live="polite">
+          <ErrorBanner message={actionError ?? error} />
+        </div>
       </header>
 
-      {/* Ledger stat strip — no boxes, hairline dividers. */}
-      <div className="mt-8 grid grid-cols-3 divide-x divide-line border-y border-line">
-        <Stat label="Pending" value={orders ? pending.length : null} tone="brick" />
+      {/* Ledger stat strip — no boxes, hairline dividers. On phones the value gets its own row. */}
+      <div className="mt-8 grid grid-cols-2 border-y border-line sm:grid-cols-3 sm:divide-x sm:divide-line">
+        <Stat label="Pending" value={orders ? pending.length : null} tone="brick" className="border-r border-line pl-0 pr-5 sm:border-r-0" />
         <Stat label="Fulfilled" value={orders ? fulfilled.length : null} tone="pine" />
-        <Stat label="Pending value" value={orders ? PKR(pendingValue) : null} />
+        <Stat
+          label="Pending value"
+          value={orders ? PKR(pendingValue) : null}
+          className="col-span-2 border-t border-line pl-0 pr-5 sm:col-span-1 sm:border-t-0 sm:pl-5"
+        />
       </div>
 
       <div className="mt-9 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_19rem]">
@@ -127,9 +145,10 @@ export default function Distributor() {
                         {o.status === 'pending' ? (
                           <button
                             onClick={() => fulfill(o.id)}
-                            className="rounded-lg bg-ink px-3.5 py-1.5 text-[13px] font-medium text-paper transition-all hover:bg-ink-soft active:translate-y-px"
+                            disabled={fulfilling !== null}
+                            className="rounded-lg bg-ink px-3.5 py-1.5 text-[13px] font-medium text-paper transition-all hover:bg-ink-soft active:translate-y-px disabled:opacity-50"
                           >
-                            Fulfil
+                            {fulfilling === o.id ? 'Fulfilling…' : 'Fulfil'}
                           </button>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-tint px-2.5 py-1 text-[12px] font-medium text-pine">
@@ -156,12 +175,14 @@ interface StatProps {
   label: string;
   value: string | number | null;
   tone?: 'brick' | 'pine';
+  /** Horizontal padding and borders; defaults to a middle cell. */
+  className?: string;
 }
 
-function Stat({ label, value, tone }: StatProps) {
+function Stat({ label, value, tone, className = 'px-5' }: StatProps) {
   const color = tone === 'brick' ? 'text-brick' : tone === 'pine' ? 'text-pine' : 'text-ink';
   return (
-    <div className="px-5 py-4 first:pl-0">
+    <div className={`min-w-0 py-4 ${className}`}>
       <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</div>
       {value === null ? (
         <Skeleton className="mt-2 h-8 w-20" />
@@ -172,7 +193,7 @@ function Stat({ label, value, tone }: StatProps) {
   );
 }
 
-function StockPanel({ products, loading }: { products: LegacyProduct[]; loading: boolean }) {
+function StockPanel({ products, loading }: { products: StockLevel[]; loading: boolean }) {
   const max = Math.max(1, ...products.map((p) => p.stock_level));
   return (
     <aside className="h-fit lg:sticky lg:top-24">

@@ -3,9 +3,9 @@
 Role-based web dashboards for OrderWise (FYP, FAST-NUCES Karachi, 2026–27). The
 API lives in [`OrderWise-Backend`](https://github.com/sameerzuberi991/OrderWise-Backend).
 
-> **Status:** React + Vite in **TypeScript** (strict). Login and role-based
-> routing are in place; the retailer dashboard is a shell, and the distributor
-> pages still read from the legacy Node prototype (see *The two backends*).
+> **Status:** React + Vite in **TypeScript** (strict). Everything uses the FastAPI
+> backend except the internal WhatsApp simulator, which still posts to the Node
+> prototype's webhook (see *The two backends*).
 
 ## Team plans
 
@@ -42,7 +42,7 @@ Both clients live in `src/api.ts`.
 | Client | Env var | Default | Used for |
 |---|---|---|---|
 | `api()` | `VITE_API_URL` | `http://localhost:8000` | The FastAPI backend: `/auth/login`, `/auth/me` and every new endpoint. Sends the bearer token; a 401 ends the session. |
-| `legacyApi()` | `VITE_LEGACY_API_URL` | `http://localhost:3001` | The old Node prototype: distributor orders, inventory, analytics and the WhatsApp simulator's webhook. No auth. |
+| `legacyApi()` | `VITE_LEGACY_API_URL` | `http://localhost:3001` | The old Node prototype: now only the WhatsApp simulator's webhook. No auth. |
 
 Run both for the full app. With only the FastAPI backend up you can log in, but
 the distributor pages will show a load error. Each page that still uses
@@ -58,18 +58,16 @@ Types that mirror the backend contracts (`User`, `Intent`, `Decision`,
 |---|---|---|
 | `/login` | public | Phone number + PIN sign-in |
 | `/` | signed in | Redirects to the user's role home |
-| `/retailer` | retailer | Retailer dashboard home (shell: Orders, Khata, Offers, Reorder suggestions) |
-| `/distributor` | distributor | Incoming orders grouped by area, fulfil action, stock sidebar |
-| `/distributor/inventory` | distributor | Stock room: add items, edit price/stock/due date, remove expired |
+| `/retailer` | retailer | Dashboard: orders with one-tap reorder, khata balance and statement, offers, reorder suggestions |
+| `/retailer/invoices` | retailer | Reconcile an invoice: upload a photo or enter the lines by hand; past invoices |
+| `/retailer/invoices/:id` | retailer | One invoice: reading progress, then matched and flagged lines with explanations |
+| `/distributor` | distributor | Incoming orders grouped by area, fulfil action, stock sidebar (FastAPI) |
+| `/distributor/inventory` | distributor | Stock room: add items, edit price/stock/due date, remove expired (FastAPI) |
 | `/distributor/dev/whatsapp` | distributor | Internal dev tool: WhatsApp chat simulator, posts to the legacy webhook |
 
 Anything else requires login. Signed-out visitors go to `/login`; a signed-in
 user who opens the other role's area, an old prototype URL (`/inventory`,
 `/brand`) or an unknown path goes to their own role home.
-
-`src/pages/Brand.tsx` (sales analytics) is no longer routed; the brand persona
-is out of scope, and the file is kept because its charts will be reused in the
-distributor dashboard.
 
 ## Deploying
 
