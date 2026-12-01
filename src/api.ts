@@ -1,11 +1,6 @@
-// Single place the dashboards talk to the servers from.
-//
-// Two backends exist during the transition:
-//   api()       → the FastAPI backend (auth + everything new)
-//   legacyApi() → the old Node prototype: only the WhatsApp simulator's webhook
+// Single place the dashboards talk to the server (the FastAPI backend) from.
 
 export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-export const LEGACY_API_URL = import.meta.env.VITE_LEGACY_API_URL || 'http://localhost:3001';
 
 /** An error response from a server, or `status: 0` when it could not be reached. */
 export class ApiError extends Error {
@@ -84,11 +79,6 @@ function fastApiMessage(body: unknown): string | null {
   return null;
 }
 
-function legacyMessage(body: unknown): string | null {
-  if (typeof body !== 'object' || body === null || !('error' in body)) return null;
-  return typeof body.error === 'string' && body.error ? body.error : null;
-}
-
 async function errorMessage(
   res: Response,
   fallback: string,
@@ -126,20 +116,6 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
       setToken(null);
       onSessionExpired?.();
     }
-    throw new ApiError(msg, res.status);
-  }
-  return parseBody<T>(res);
-}
-
-/** The old Node prototype. No auth; errors arrive as `{ error: "..." }`. */
-export async function legacyApi<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${LEGACY_API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  });
-  if (!res.ok) {
-    // Prefer the server's own error message when it sends one.
-    const msg = await errorMessage(res, `${options.method || 'GET'} ${path} → ${res.status}`, legacyMessage);
     throw new ApiError(msg, res.status);
   }
   return parseBody<T>(res);
