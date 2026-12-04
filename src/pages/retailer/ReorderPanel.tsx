@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../../api';
 import { BUTTON, ErrorState } from '../../components/ui';
-import { PKR } from '../../format';
+import Explanation from '../../components/Explanation';
+import { PKR, fmtDay } from '../../format';
 import { useApi } from '../../useApi';
 import type { NewOrderRequest, PlaceOrderResponse, ReorderSuggestion } from '../../types';
 import { Panel, PanelBody, PanelEmpty } from './Panel';
@@ -114,9 +115,7 @@ interface SuggestionRowProps {
 }
 
 function SuggestionRow({ s, choice, onChange }: SuggestionRowProps) {
-  const [why, setWhy] = useState(false);
   const bad = choice.picked && parseQty(choice.qty) === null;
-  const whyId = `why-${s.product_id}`;
 
   return (
     <li className="py-3 first:pt-0">
@@ -148,20 +147,11 @@ function SuggestionRow({ s, choice, onChange }: SuggestionRowProps) {
           }`}
         />
       </div>
-      <button
-        type="button"
-        onClick={() => setWhy((v) => !v)}
-        aria-expanded={why}
-        aria-controls={whyId}
-        className="ml-7 mt-1 text-[12px] font-medium text-brand hover:text-brand-deep"
-      >
-        Why?
-      </button>
-      {why && (
-        <p id={whyId} className="fade ml-7 mt-1 text-[13px] text-ink-soft">
-          {s.explanation}
-        </p>
-      )}
+      <Explanation className="ml-7 mt-1" text={s.explanation} traceId={s.trace_id} facts={[
+        ['Ordered on', `${s.times_ordered} days`],
+        ['Last order', fmtDay(s.last_ordered_at)],
+        ['Usual', `${s.quantity} pcs`],
+      ]} />
     </li>
   );
 }

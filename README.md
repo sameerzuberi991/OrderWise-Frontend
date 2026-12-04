@@ -63,6 +63,7 @@ Types that mirror the backend contracts (`User`, `Intent`, `Decision`,
 | `/distributor/inventory` | distributor | Stock room: add items (with pieces per carton), edit price/stock/due date, remove expired (FastAPI) |
 | `/distributor/retailers` | distributor | Khata: every shop's balance, and recording a payment received (FastAPI `/retailers`) |
 | `/distributor/insights` | distributor | Demand: orders and value this week, orders per day, top products (FastAPI `/analytics`) |
+| `/distributor/traces` | distributor | Trace explorer: every engine and invoice-check decision, filtered by kind, decision, shop and day; one opens with its inputs, rules fired, outcome, explanation, model and prompt version (FastAPI `/traces`) |
 | `/distributor/dev/chat` | distributor | Chat simulator and the demo backup: runs the real agent through `POST /dev/simulate` (same conversation and orders, nothing sent to WhatsApp) and shows what it understood under each reply. Not available when the backend runs with `ENV=production` |
 
 Anything else requires login. Signed-out visitors go to `/login`; a signed-in

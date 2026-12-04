@@ -41,20 +41,24 @@ on top of that.
 
 ## Phase 1 — Explanation component (Oct – Nov 2026)
 
-- [ ] A shared **`Explanation`** component: a short "Why?" reveal that shows the
+- [x] A shared **`Explanation`** component: a short "Why?" reveal that shows the
       engine's justification next to a suggestion, offer or price
   - Shows the explanation text and, expandable, the key trace facts behind it
     (e.g. "usually orders every 9 days, last order 8 days ago")
   - Links to the trace ID (useful in demos and for evaluation)
-- [ ] Hand it to Sameer for the retailer dashboard's offers and reorder suggestions
+- [x] Hand it to Sameer for the retailer dashboard's offers and reorder suggestions
+      *(4 Dec: `src/components/Explanation.tsx`, used by Reorder suggestions; offers show
+      their explanation inline)*
 
 ## Phase 2 — Trace explorer, basic (Dec 2026)
 
-- [ ] Internal, distributor/admin-only **Trace Explorer** page: a list of recent
+- [x] Internal, distributor/admin-only **Trace Explorer** page: a list of recent
       engine decisions with filters by action type, retailer and date
-- [ ] Decision detail: inputs, rules fired, chosen action/price, explanation, model
+- [x] Decision detail: inputs, rules fired, chosen action/price, explanation, model
       and prompt version
-- [ ] Use it during FYP-I integration to debug the engine against real interactions
+- [x] Use it during FYP-I integration to debug the engine against real interactions
+      *(4 Dec: `src/pages/TraceExplorer.tsx` at `/distributor/traces`, on `GET /traces` and
+      `GET /traces/{id}`; filters by kind, decision, shop and day)*
 
 ## Phase 3 — Negotiation visibility (Jan – Feb 2027)
 

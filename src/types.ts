@@ -290,3 +290,28 @@ export interface PaymentRecorded {
 export interface AnalyticsSummary { ordersThisWeek: number; valueThisWeek: number; activeRetailers: number }
 export interface OrdersOnDay { day: string; orders: number }
 export interface TopProduct { name: string; quantity: number }
+
+// ---------------------------------------------------------------------------
+// Distributor: trace explorer (backend app/routers/traces.py)
+// ---------------------------------------------------------------------------
+
+export type TraceKind = 'engine' | 'reconciliation';
+export interface TraceSummary {
+  id: string;
+  created_at: string;
+  kind: TraceKind;
+  action: string;
+  retailer_id: number | null;
+  retailer: string | null;
+  explanation: string;
+  /** The language model that worded the explanation; null = template. */
+  model: string | null;
+  prompt_version: string | null;
+  latency_ms: number | null;
+}
+export interface TracePage { total: number; actions: string[]; traces: TraceSummary[] }
+export interface TraceDetail extends TraceSummary {
+  inputs: Record<string, unknown>;
+  rules_fired: string[];
+  outcome: Record<string, unknown>;
+}

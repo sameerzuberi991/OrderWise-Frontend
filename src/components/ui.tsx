@@ -121,6 +121,13 @@ const paths = {
     </>
   ),
   chevron: <path d="M6.5 9.5 12 15l5.5-5.5" />,
+  trace: (
+    <>
+      <circle cx="5.5" cy="6" r="1.5" />
+      <circle cx="5.5" cy="18" r="1.5" />
+      <path d="M5.5 7.5v9M9.5 6h10M9.5 12h10M9.5 18h6" />
+    </>
+  ),
 };
 
 export type IconName = keyof typeof paths;
