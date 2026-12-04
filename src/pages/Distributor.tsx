@@ -34,7 +34,7 @@ export default function Distributor() {
     }
   }
 
-  // DEMO: 5-second polling — new WhatsApp orders appear "live" on the projector.
+  // DEMO: 5-second polling — new chat orders appear "live" on the projector.
   useEffect(() => {
     load();
     const t = setInterval(load, 5000);
@@ -99,7 +99,7 @@ export default function Distributor() {
             <EmptyState
               icon="truck"
               title="No orders yet"
-              hint="When a retailer confirms a reorder on WhatsApp, it lands here in real time. Try it from the Simulator tab."
+              hint="When a retailer confirms an order in the chat, it lands here in real time. Try it from the Simulator tab."
             />
           )}
 

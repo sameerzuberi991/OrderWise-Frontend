@@ -1,32 +1,48 @@
-// Uses legacyApi (the Node prototype's /webhook) until that endpoint is ported to FastAPI.
 import { useEffect, useRef, useState } from 'react';
-import { errorText, legacyApi } from '../api';
+import { api, errorText } from '../api';
 import { Icon, Kicker } from '../components/ui';
-import type { LegacyWebhookResponse } from '../types';
+import type { SimulateDebug, SimulateResult } from '../types';
 
-// Internal dev tool (distributor area): a chat simulator. Sends the exact Meta webhook payload shape to
-// POST /webhook, so the whole bot flow works on stage even without WhatsApp.
+// Internal dev tool (distributor area): a chat simulator and the demo backup. POST /dev/simulate runs
+// the message through the same ordering agent as the retailer's in-app chat (same conversation, same
+// orders), but the replies come back here instead of being written into the retailer's chat.
 const DEMO_PHONE = '923001111111';
 
 interface ChatMessage {
   from: 'bot' | 'me';
   text: string;
+  note?: string; // under the agent's last reply: what it understood
 }
 
+// Demo part 1 (7 Dec), in order: docs/demo-part1.md in the backend.
 const STEPS = [
-  { k: 'salaam', title: 'Say salaam', body: 'The bot greets them and offers four ways to order.' },
-  { k: '1', title: '“1” — last order · “3” — usual basket', body: 'Repeat their most recent order, or the basket they buy most often.' },
-  { k: '2', title: '“2” — browse & build', body: 'A numbered catalogue with live stock. They reply “3” or “3 x 5” to add items.' },
-  { k: 'cart', title: '“cart” · “remove 2” · “done”', body: 'Review the running total, drop a line, then finish. Over-orders are capped at available stock.' },
-  { k: 'confirm', title: 'Reply “confirm”', body: 'The order is placed and the distributor is notified instantly.' },
+  { k: 'AOA bhai', title: 'Say salaam', body: 'The agent greets the shop by name and offers *1* to repeat the last order.' },
+  {
+    k: 'Bhai 2 carton surf aur ek carton dalda chahiye',
+    title: 'Order in mixed Urdu and English',
+    body: 'Cartons become pieces, the engine prices every line, and the quote waits for an answer.',
+  },
+  { k: 'haan', title: 'Reply “haan”', body: 'Only now is the order placed. It lands on the distributor dashboard.' },
+  { k: 'میرا کھاتہ کتنا ہے؟', title: 'Ask for the khata in Urdu', body: 'The balance comes back in Urdu script.' },
+  { k: 'wohi pichla order bhej do', title: '“Wohi pichla order”', body: 'The last order comes back as a fresh quote; “nahi” cancels it.' },
 ];
 
-const QUICK = ['salaam', '1', '2', '3 x 5', 'cart', 'done', 'confirm'];
+const QUICK = ['AOA bhai', '2 carton surf chahiye', 'haan', 'nahi', 'mera khata batao', 'surf ka rate kya hai?', 'wohi pichla order'];
 
-export default function WhatsAppSimulator() {
+const LANGUAGE_NAMES: Record<string, string> = { en: 'English', roman_ur: 'Roman Urdu', ur: 'Urdu', mixed: 'mixed' };
+
+/** One line on what the agent made of the message, e.g. "Roman Urdu · order · waiting for haan". */
+function describe(debug: SimulateDebug): string {
+  const parts = [debug.language ? LANGUAGE_NAMES[debug.language] ?? debug.language : null, debug.intent?.type ?? null];
+  if (debug.stage === 'awaiting_confirm') parts.push('waiting for haan / nahi');
+  if (debug.stage === 'awaiting_clarify') parts.push('waiting for an answer');
+  return parts.filter(Boolean).join(' · ');
+}
+
+export default function ChatSimulator() {
   const [phone, setPhone] = useState(DEMO_PHONE);
   const [messages, setMessages] = useState<ChatMessage[]>([
-    { from: 'bot', text: 'This is the WhatsApp simulator. Say salaam to start.' },
+    { from: 'bot', text: 'This is the chat simulator. Type the way a shopkeeper would: English, Urdu or Roman Urdu.' },
   ]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -42,14 +58,17 @@ export default function WhatsAppSimulator() {
     setMessages((m) => [...m, { from: 'me', text }]);
     setSending(true);
     try {
-      const data = await legacyApi<LegacyWebhookResponse>('/webhook', {
+      const data = await api<SimulateResult>('/dev/simulate', {
         method: 'POST',
-        body: JSON.stringify({
-          entry: [{ changes: [{ value: { messages: [{ from: phone, type: 'text', text: { body: text } }] } }] }],
-        }),
+        body: JSON.stringify({ phone, text }),
       });
-      const replies = data.replies || [];
-      setMessages((m) => [...m, ...replies.map((t): ChatMessage => ({ from: 'bot', text: t }))]);
+      const note = describe(data.debug);
+      const replies = data.replies.map((t, i): ChatMessage => ({
+        from: 'bot',
+        text: t,
+        note: i === data.replies.length - 1 ? note : undefined,
+      }));
+      setMessages((m) => [...m, ...replies]);
     } catch (err) {
       setMessages((m) => [...m, { from: 'bot', text: `Server unreachable: ${errorText(err)}` }]);
     } finally {
@@ -70,7 +89,7 @@ export default function WhatsAppSimulator() {
           </h1>
           <p className="mt-5 max-w-md text-[17px] leading-relaxed text-ink-soft">
             No app to install, no catalogue to scroll. A kiryana store owner reorders
-            their usual stock over the WhatsApp they already use all day.
+            their usual stock in the OrderWise chat, typing the way they already do.
           </p>
 
           <ol className="mt-10 space-y-0">
@@ -109,13 +128,13 @@ export default function WhatsAppSimulator() {
           </div>
         </div>
 
-        {/* Phone-framed WhatsApp chat — right. */}
+        {/* Phone-framed chat — right. */}
         <div className="mx-auto w-full max-w-[400px] lg:sticky lg:top-24">
           <div className="rounded-[2.6rem] border border-line-strong bg-ink p-2.5 shadow-[0_30px_60px_-24px_rgba(12,38,38,0.35)]">
             <div className="relative overflow-hidden rounded-[2.1rem] bg-[#0b141a]">
               <span className="absolute left-1/2 top-2 z-10 h-1.5 w-16 -translate-x-1/2 rounded-full bg-black/40" />
 
-              {/* WhatsApp header (authentic dark WhatsApp styling). */}
+              {/* Chat header (dark phone styling). */}
               <div className="flex items-center gap-3 bg-[#1f2c34] px-4 pb-3 pt-6">
                 <img
                   src="/brand/orderwise-mark.png"
@@ -136,6 +155,7 @@ export default function WhatsAppSimulator() {
                 {messages.map((m, i) => (
                   <div key={i} className={`flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`}>
                     <div
+                      dir="auto"
                       className={`fade max-w-[82%] whitespace-pre-wrap rounded-xl px-3 py-2 text-[14px] leading-relaxed shadow-sm ${
                         m.from === 'me'
                           ? 'rounded-br-sm bg-[#005c4b] text-white'
@@ -143,6 +163,7 @@ export default function WhatsAppSimulator() {
                       }`}
                     >
                       {m.text}
+                      {m.note && <div className="mt-1.5 text-[11px] text-slate-400">{m.note}</div>}
                     </div>
                   </div>
                 ))}
@@ -187,6 +208,7 @@ export default function WhatsAppSimulator() {
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder="Type a message"
+                    dir="auto"
                     className="min-w-0 flex-1 rounded-full bg-[#2a3942] px-4 py-2.5 text-[14px] text-white placeholder-slate-500 outline-none"
                   />
                   <button

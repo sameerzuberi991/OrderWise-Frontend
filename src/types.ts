@@ -219,9 +219,40 @@ export type ProductPatch = Partial<Pick<Product, 'name' | 'unit_price' | 'stock_
 export interface RemoveExpiredResponse { removed: number; items: string[] }
 
 // ---------------------------------------------------------------------------
-// Legacy Node prototype responses (legacyApi). Only the WhatsApp simulator
-// still uses it; this goes away when the webhook is ported to FastAPI.
+// Chat simulator: POST /dev/simulate (backend app/messaging/types.py, SimulateResult)
 // ---------------------------------------------------------------------------
 
-export interface LegacyWebhookResponse { replies?: string[] }
+export type ConversationStage = 'idle' | 'awaiting_confirm' | 'awaiting_clarify' | 'menu';
+export interface ProductMatch { product_id: number; name: string; score: number }
+export interface SimulateDebug {
+  language: Language | null;
+  stage: ConversationStage;
+  intent: Intent | null;
+  matches: Record<string, ProductMatch[]>;
+  decision: Decision | null;
+}
+export interface SimulateResult { replies: string[]; debug: SimulateDebug }
 
+
+// ---------------------------------------------------------------------------
+// In-app chat with the ordering agent: GET/POST /messages, WS /messages/ws
+// (backend app/messaging/types.py ChatMessage; protocol in app/routers/messages.py)
+// ---------------------------------------------------------------------------
+
+export interface ChatMessage {
+  id: number;
+  /** The app's id for a message it sent; null for the agent's messages. */
+  client_id: string | null;
+  /** in = from the retailer, out = from the agent. */
+  direction: 'in' | 'out';
+  text: string;
+  created_at: string;
+}
+
+/** Frames the server sends on the chat WebSocket. */
+export type ChatServerFrame =
+  | { type: 'ready' }
+  | { type: 'pong' }
+  | { type: 'message'; message: ChatMessage }
+  | { type: 'ack'; id: string; message: ChatMessage }
+  | { type: 'error'; id: string | null; error: string };

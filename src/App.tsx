@@ -1,9 +1,11 @@
+import { useLayoutEffect, useRef } from 'react';
 import { Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { roleHome, useAuth } from './auth';
 import Distributor from './pages/Distributor';
 import Inventory from './pages/Inventory';
 import Login from './pages/Login';
-import WhatsAppSimulator from './pages/WhatsAppSimulator';
+import ChatSimulator from './pages/ChatSimulator';
+import ChatPage from './pages/retailer/ChatPage';
 import RetailerHome from './pages/retailer/RetailerHome';
 import InvoiceDetailPage from './pages/retailer/invoices/InvoiceDetailPage';
 import InvoicesPage from './pages/retailer/invoices/InvoicesPage';
@@ -23,12 +25,13 @@ interface Tab {
 const TABS: Record<Role, Tab[]> = {
   retailer: [
     { to: '/retailer', label: 'Home', icon: 'store', end: true },
+    { to: '/retailer/chat', label: 'Chat', icon: 'chat' },
     { to: '/retailer/invoices', label: 'Invoices', icon: 'receipt' },
   ],
   distributor: [
     { to: '/distributor', label: 'Orders', icon: 'truck', end: true },
     { to: '/distributor/inventory', label: 'Inventory', icon: 'box' },
-    { to: '/distributor/dev/whatsapp', label: 'Simulator', icon: 'chat' },
+    { to: '/distributor/dev/chat', label: 'Simulator', icon: 'chat' },
   ],
 };
 
@@ -42,6 +45,7 @@ export default function App() {
 
         <Route path="/retailer" element={<RequireRole role="retailer" />}>
           <Route index element={<RetailerHome />} />
+          <Route path="chat" element={<ChatPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         </Route>
@@ -49,7 +53,8 @@ export default function App() {
         <Route path="/distributor" element={<RequireRole role="distributor" />}>
           <Route index element={<Distributor />} />
           <Route path="inventory" element={<Inventory />} />
-          <Route path="dev/whatsapp" element={<WhatsAppSimulator />} />
+          <Route path="dev/chat" element={<ChatSimulator />} />
+          <Route path="dev/whatsapp" element={<Navigate to="/distributor/dev/chat" replace />} />
         </Route>
 
         {/* Old prototype URLs (/inventory, /brand) and anything unknown. */}
@@ -80,20 +85,37 @@ function RoleHome() {
   return <Navigate to={user ? roleHome(user.role) : '/login'} replace />;
 }
 
+/** Publishes the header's real height as --shell-header, so a page can fill the rest of
+ *  the screen (the chat does) without guessing it; it changes with width and wrapping. */
+function useShellHeaderHeight() {
+  const header = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const publish = () => document.documentElement.style.setProperty('--shell-header', `${el.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return header;
+}
+
 function Shell() {
   const { user, logout } = useAuth();
+  const header = useShellHeaderHeight();
   if (!user) return null;
   const tabs = TABS[user.role];
 
   return (
     <div className="min-h-[100dvh] bg-paper text-ink">
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-md">
+      <header ref={header} className="sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-3.5 sm:gap-6 sm:px-8">
           <div className="flex items-center gap-4">
             <BrandMark />
             <span className="hidden h-4 w-px bg-line-strong xl:block" />
             <span className="hidden text-[13px] text-muted xl:block">
-              Supply chain, on WhatsApp
+              Supply chain, ordered by chat
             </span>
           </div>
 

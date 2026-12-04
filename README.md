@@ -3,9 +3,9 @@
 Role-based web dashboards for OrderWise (FYP, FAST-NUCES Karachi, 2026–27). The
 API lives in [`OrderWise-Backend`](https://github.com/sameerzuberi991/OrderWise-Backend).
 
-> **Status:** React + Vite in **TypeScript** (strict). Everything uses the FastAPI
-> backend except the internal WhatsApp simulator, which still posts to the Node
-> prototype's webhook (see *The two backends*).
+> **Status:** React + Vite in **TypeScript** (strict). Every page uses the FastAPI
+> backend. Retailers order in the app's own **Chat** (a WebSocket to the backend) since
+> 1 Dec 2026; WhatsApp is no longer the channel.
 
 ## Team plans
 
@@ -20,7 +20,7 @@ approved proposal):
 
 ```bash
 npm install
-cp .env.example .env      # VITE_API_URL and VITE_LEGACY_API_URL
+cp .env.example .env      # VITE_API_URL
 npm run dev               # http://localhost:5173
 ```
 
@@ -34,20 +34,17 @@ npm run dev               # http://localhost:5173
 Demo logins (one per role) are created by the backend seed; see the
 `OrderWise-Backend` README. Sign in with a phone number and PIN.
 
-## The two backends
+## The backend
 
-While the prototype is being ported to FastAPI, the app talks to two servers.
-Both clients live in `src/api.ts`.
+The app talks to one server, the FastAPI backend, through `api()` in `src/api.ts`.
 
 | Client | Env var | Default | Used for |
 |---|---|---|---|
-| `api()` | `VITE_API_URL` | `http://localhost:8000` | The FastAPI backend: `/auth/login`, `/auth/me` and every new endpoint. Sends the bearer token; a 401 ends the session. |
-| `legacyApi()` | `VITE_LEGACY_API_URL` | `http://localhost:3001` | The old Node prototype: now only the WhatsApp simulator's webhook. No auth. |
+| `api()` | `VITE_API_URL` | `http://localhost:8000` | Every request. Sends the bearer token; a 401 ends the session. |
 
-Run both for the full app. With only the FastAPI backend up you can log in, but
-the distributor pages will show a load error. Each page that still uses
-`legacyApi()` says so in a comment on its first line; move it to `api()` when
-its endpoints are ported.
+The chat (`src/chat.ts`) opens a WebSocket to the same server: `VITE_API_URL` with
+`http` replaced by `ws` (`https` by `wss`), path `/messages/ws`. The Node prototype
+(`VITE_LEGACY_API_URL`, port 3001) is no longer used.
 
 Types that mirror the backend contracts (`User`, `Intent`, `Decision`,
 `DecisionTrace`, ...) are in `src/types.ts`.
@@ -59,11 +56,12 @@ Types that mirror the backend contracts (`User`, `Intent`, `Decision`,
 | `/login` | public | Phone number + PIN sign-in |
 | `/` | signed in | Redirects to the user's role home |
 | `/retailer` | retailer | Dashboard: orders with one-tap reorder, khata balance and statement, offers, reorder suggestions |
+| `/retailer/chat` | retailer | Order by chat: type an order in English, Urdu or Roman Urdu, get a priced quote, confirm with *haan*. Replies are pushed live; the history reloads on reconnect |
 | `/retailer/invoices` | retailer | Reconcile an invoice: upload a photo or enter the lines by hand; past invoices |
 | `/retailer/invoices/:id` | retailer | One invoice: reading progress, then matched and flagged lines with explanations |
 | `/distributor` | distributor | Incoming orders grouped by area, fulfil action, stock sidebar (FastAPI) |
 | `/distributor/inventory` | distributor | Stock room: add items, edit price/stock/due date, remove expired (FastAPI) |
-| `/distributor/dev/whatsapp` | distributor | Internal dev tool: WhatsApp chat simulator, posts to the legacy webhook |
+| `/distributor/dev/chat` | distributor | Chat simulator and the demo backup: runs the real agent through `POST /dev/simulate` (same conversation and orders, nothing sent to WhatsApp) and shows what it understood under each reply. Not available when the backend runs with `ENV=production` |
 
 Anything else requires login. Signed-out visitors go to `/login`; a signed-in
 user who opens the other role's area, an old prototype URL (`/inventory`,
@@ -71,6 +69,6 @@ user who opens the other role's area, an old prototype URL (`/inventory`,
 
 ## Deploying
 
-Any static host (e.g. Vercel, framework preset *Vite*). Set `VITE_API_URL` (and
-`VITE_LEGACY_API_URL` while the legacy pages remain) at build time. The host
+Any static host (e.g. Vercel, framework preset *Vite*). Set `VITE_API_URL` at
+build time. The host
 must serve `index.html` for every path so client-side routes work.

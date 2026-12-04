@@ -30,33 +30,47 @@ Frontend types changed the same day: `IntentType` gained `confirm` and `cancel`,
 
 ---
 
-## Where the code is today
+## Where the code is today (1 Dec 2026)
 
-- `src/pages/Retailer.jsx` is a **phone-framed WhatsApp chat simulator**. It posts to
-  the backend webhook as a simulated retailer number and renders the replies, with
-  quick-reply chips for the numbered-menu flow.
-- It's JavaScript; Sameer migrates the app to TypeScript in Phase 0.
-- Once Sameer builds the real retailer dashboard, the simulator moves off the
-  retailer tab to its own internal route.
+- Since 1 Dec the retailer orders in the app itself: `src/pages/retailer/ChatPage.tsx`
+  (route `/retailer/chat`, the **Chat** tab) with `src/chat.ts`, one WebSocket to
+  `/messages/ws`. It loads the history, pushes replies live, sends over `POST /messages`
+  when the socket is down, re-reads the history while a reply is missing, and renders
+  the agent's *bold* and ~struck~ prices. WhatsApp is no longer the channel.
+
+- `src/pages/ChatSimulator.tsx` (route `/distributor/dev/chat`, distributor
+  only) is the **phone-framed chat simulator**, the demo backup. It sends each message to the
+  backend's `POST /dev/simulate`, which runs the real agent (same Redis conversation,
+  same orders) without sending anything to WhatsApp.
+- Under the agent's last reply it shows one line of what was understood: language,
+  intent type and whether a quote is waiting for *haan / nahi*.
+- The steps and quick-reply chips follow the 7 Dec demo script
+  (`docs/demo-part1.md` in the backend), in Roman Urdu, Urdu script and English.
+  Urdu text is shown right to left.
+- The simulated number can be any seeded retailer's.
 
 ---
 
 ## Phase 1 — Simulator on the new stack (Oct – Nov 2026)
 
-- [ ] Move the simulator to its own internal route (e.g. `/dev/whatsapp`) behind
+- [x] Move the simulator to its own internal route (e.g. `/dev/whatsapp`) behind
       the distributor/admin role, so it stops occupying the retailer tab
-- [ ] Point it at the FastAPI webhook and keep it working with Redis-backed sessions
-- [ ] Let it pick any seeded retailer number (for testing different histories)
+- [x] Point it at the FastAPI webhook and keep it working with Redis-backed sessions
+      *(1 Dec: `POST /dev/simulate`, the same path as a real message.)*
+- [x] Let it pick any seeded retailer number (for testing different histories)
 
 ## Phase 2 — NLU debug panel + FYP-I (Dec 2026)
 
 - [ ] Side panel beside the chat showing, per message: the **detected language/script**,
       the **structured `Intent`**, resolved products (with pgvector match scores), and
       the engine's decision + trace ID
-- [ ] Quick-reply chips updated for code-switched examples (Roman Urdu, Urdu script,
+      *(Started: one line under each reply with language, intent and stage. The
+      response already carries the Intent, match scores and Decision for the panel.)*
+- [x] Quick-reply chips updated for code-switched examples (Roman Urdu, Urdu script,
       mixed) instead of just menu numbers
 - [ ] Rehearse the FYP-I demo through it as a backup in case the real WhatsApp
       number or network fails on the day
+      *(Script and checklist: `docs/demo-part1.md` in the backend.)*
 
 ## Phase 3 — Negotiation in the simulator (Jan – Feb 2027)
 
@@ -67,6 +81,8 @@ Frontend types changed the same day: `IntentType` gained `confirm` and `cancel`,
 
 - [ ] Page to run your labelled code-switch test set against the live NLU, showing
       pass/fail per message and overall intent/item accuracy
+      *(The test set and a command-line runner exist: `scripts/nlu_testset.jsonl`,
+      `scripts/nlu_eval.py --out results.json`; the page can show that JSON.)*
 - [ ] Use it to track robustness improvements across the phase
 
 ## Phase 5 — Wrap up (Apr – May 2027)
