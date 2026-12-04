@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { roleHome, useAuth } from './auth';
 import Distributor from './pages/Distributor';
+import Insights from './pages/Insights';
 import Inventory from './pages/Inventory';
+import Retailers from './pages/Retailers';
 import Login from './pages/Login';
 import ChatSimulator from './pages/ChatSimulator';
 import ChatPage from './pages/retailer/ChatPage';
@@ -31,6 +33,8 @@ const TABS: Record<Role, Tab[]> = {
   distributor: [
     { to: '/distributor', label: 'Orders', icon: 'truck', end: true },
     { to: '/distributor/inventory', label: 'Inventory', icon: 'box' },
+    { to: '/distributor/retailers', label: 'Khata', icon: 'book' },
+    { to: '/distributor/insights', label: 'Insights', icon: 'chart' },
     { to: '/distributor/dev/chat', label: 'Simulator', icon: 'chat' },
   ],
 };
@@ -53,6 +57,8 @@ export default function App() {
         <Route path="/distributor" element={<RequireRole role="distributor" />}>
           <Route index element={<Distributor />} />
           <Route path="inventory" element={<Inventory />} />
+          <Route path="retailers" element={<Retailers />} />
+          <Route path="insights" element={<Insights />} />
           <Route path="dev/chat" element={<ChatSimulator />} />
           <Route path="dev/whatsapp" element={<Navigate to="/distributor/dev/chat" replace />} />
         </Route>

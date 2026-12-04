@@ -210,6 +210,8 @@ export interface ProductForm {
   sku: string;
   unit_price: string;
   stock_level: string;
+  /** Pieces per carton/peti; '' = not sold by the carton. */
+  pack_size: string;
   expiry_date: string;
 }
 /** PATCH /inventory/{id} body. An empty expiry_date clears the date. */
@@ -256,3 +258,35 @@ export type ChatServerFrame =
   | { type: 'message'; message: ChatMessage }
   | { type: 'ack'; id: string; message: ChatMessage }
   | { type: 'error'; id: string | null; error: string };
+
+// ---------------------------------------------------------------------------
+// Distributor: retailers and khata payments (backend app/routers/retailers.py)
+// ---------------------------------------------------------------------------
+
+export interface RetailerAccount {
+  id: number;
+  name: string;
+  phone: string;
+  area: string;
+  segment: string | null;
+  /** Khata balance: positive = the shop owes the distributor. */
+  balance: number;
+}
+/** POST /retailers/{id}/payments response. */
+export interface PaymentRecorded {
+  id: number;
+  retailer_id: number;
+  amount: number;
+  note: string | null;
+  created_at: string;
+  /** The shop's balance after this payment. */
+  balance: number;
+}
+
+// ---------------------------------------------------------------------------
+// Distributor: demand overview (backend app/routers/analytics.py)
+// ---------------------------------------------------------------------------
+
+export interface AnalyticsSummary { ordersThisWeek: number; valueThisWeek: number; activeRetailers: number }
+export interface OrdersOnDay { day: string; orders: number }
+export interface TopProduct { name: string; quantity: number }

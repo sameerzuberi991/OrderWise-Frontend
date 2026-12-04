@@ -24,7 +24,7 @@ function StatusBadge({ date }: { date: string | null }) {
   );
 }
 
-const EMPTY_FORM: ProductForm = { name: '', sku: '', unit_price: '', stock_level: '', expiry_date: '' };
+const EMPTY_FORM: ProductForm = { name: '', sku: '', unit_price: '', stock_level: '', pack_size: '', expiry_date: '' };
 
 export default function Inventory() {
   const [items, setItems] = useState<Product[] | null>(null);
@@ -155,7 +155,7 @@ export default function Inventory() {
           <Icon name="plus" className="h-4 w-4 text-brand" />
           <Kicker>Add stock</Kicker>
         </div>
-        <form onSubmit={addItem} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_0.8fr_0.7fr_1fr_auto]">
+        <form onSubmit={addItem} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_0.8fr_0.7fr_0.8fr_1fr_auto]">
           <Field label="Item name">
             <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="e.g. National Salt 800g" className={inputCls} />
@@ -171,6 +171,11 @@ export default function Inventory() {
           <Field label="Stock">
             <input type="number" min="0" value={form.stock_level}
               onChange={(e) => setForm({ ...form, stock_level: e.target.value })} placeholder="100" className={`${inputCls} tnum`} />
+          </Field>
+          <Field label="Per carton">
+            {/* Pieces in one carton/peti: the chat turns "2 carton" into pieces with it. */}
+            <input type="number" min="1" step="1" value={form.pack_size}
+              onChange={(e) => setForm({ ...form, pack_size: e.target.value })} placeholder="12" className={`${inputCls} tnum`} />
           </Field>
           <Field label="Due date">
             <input type="date" value={form.expiry_date}
@@ -266,7 +271,10 @@ function Row({ p, idx, onPatch, onRemove }: RowProps) {
     >
       <div className="col-span-2 min-w-0 self-center lg:col-span-1">
         <div className="truncate font-medium text-ink">{p.name}</div>
-        <div className="font-mono text-[11px] uppercase tracking-wide text-muted">{p.sku}</div>
+        <div className="text-[11px] text-muted">
+          <span className="font-mono uppercase tracking-wide">{p.sku}</span>
+          {p.pack_size ? <span> · {p.pack_size} per carton</span> : null}
+        </div>
       </div>
       <div className="order-first col-start-3 row-start-1 flex justify-end self-center lg:order-last lg:col-auto lg:row-auto">
         <RemoveButton onConfirm={() => onRemove(p.id)} />

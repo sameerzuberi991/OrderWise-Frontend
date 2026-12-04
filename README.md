@@ -60,7 +60,9 @@ Types that mirror the backend contracts (`User`, `Intent`, `Decision`,
 | `/retailer/invoices` | retailer | Reconcile an invoice: upload a photo or enter the lines by hand; past invoices |
 | `/retailer/invoices/:id` | retailer | One invoice: reading progress, then matched and flagged lines with explanations |
 | `/distributor` | distributor | Incoming orders grouped by area, fulfil action, stock sidebar (FastAPI) |
-| `/distributor/inventory` | distributor | Stock room: add items, edit price/stock/due date, remove expired (FastAPI) |
+| `/distributor/inventory` | distributor | Stock room: add items (with pieces per carton), edit price/stock/due date, remove expired (FastAPI) |
+| `/distributor/retailers` | distributor | Khata: every shop's balance, and recording a payment received (FastAPI `/retailers`) |
+| `/distributor/insights` | distributor | Demand: orders and value this week, orders per day, top products (FastAPI `/analytics`) |
 | `/distributor/dev/chat` | distributor | Chat simulator and the demo backup: runs the real agent through `POST /dev/simulate` (same conversation and orders, nothing sent to WhatsApp) and shows what it understood under each reply. Not available when the backend runs with `ENV=production` |
 
 Anything else requires login. Signed-out visitors go to `/login`; a signed-in

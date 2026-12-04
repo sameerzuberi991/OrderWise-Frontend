@@ -1,6 +1,10 @@
 // Shared formatters for money, quantities and dates.
 
-export const PKR = (n: number): string => `Rs ${Math.round(n).toLocaleString('en-PK')}`;
+// Whole rupees, or paisa when there are any (an offer can make Rs 522.50), as the chat shows them.
+export const PKR = (n: number): string => {
+  const paisa = Math.round(n * 100) % 100 !== 0;
+  return `Rs ${n.toLocaleString('en-PK', { minimumFractionDigits: paisa ? 2 : 0, maximumFractionDigits: paisa ? 2 : 0 })}`;
+};
 
 // "18 Jul 2026" from a YYYY-MM-DD string; em-dash when absent.
 export function fmtDate(s: string | null | undefined): string {
