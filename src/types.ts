@@ -2,8 +2,12 @@
 // change them only together with the backend.
 
 export type Role = 'retailer' | 'distributor';
-export interface User { id: number; phone: string; role: Role; retailer_id: number | null; name: string }
+export interface User { id: number; phone: string; role: Role; retailer_id: number | null; name: string; email?: string | null }
 export interface LoginResponse { access_token: string; token_type: 'bearer'; user: User }
+/** POST /auth/signup: details to create an account; distributors also send `signup_code`. */
+export interface SignupRequest { role: Role; name: string; email: string; phone: string; password: string; signup_code?: string }
+/** POST /auth/signup and /auth/signup/resend: a code was emailed. */
+export interface SignupStarted { signup_id: string; email: string; expires_in_seconds: number; resend_after_seconds: number }
 
 export type IntentType = 'order' | 'reorder' | 'price_query' | 'negotiate' | 'khata_query' | 'greeting' | 'confirm' | 'cancel' | 'other';
 export type Language = 'en' | 'ur' | 'roman_ur' | 'mixed';
@@ -221,34 +225,83 @@ export type ProductPatch = Partial<Pick<Product, 'name' | 'unit_price' | 'stock_
 export interface RemoveExpiredResponse { removed: number; items: string[] }
 
 // ---------------------------------------------------------------------------
-// Chat simulator: POST /dev/simulate (backend app/messaging/types.py, SimulateResult)
-// ---------------------------------------------------------------------------
-
-export type ConversationStage = 'idle' | 'awaiting_confirm' | 'awaiting_clarify' | 'menu';
-export interface ProductMatch { product_id: number; name: string; score: number }
-export interface SimulateDebug {
-  language: Language | null;
-  stage: ConversationStage;
-  intent: Intent | null;
-  matches: Record<string, ProductMatch[]>;
-  decision: Decision | null;
-}
-export interface SimulateResult { replies: string[]; debug: SimulateDebug }
-
-
-// ---------------------------------------------------------------------------
 // In-app chat with the ordering agent: GET/POST /messages, WS /messages/ws
 // (backend app/messaging/types.py ChatMessage; protocol in app/routers/messages.py)
 // ---------------------------------------------------------------------------
 
+/** A message in a shop's chat with a distributor. */
 export interface ChatMessage {
   id: number;
   /** The app's id for a message it sent; null for the agent's messages. */
   client_id: string | null;
-  /** in = from the retailer, out = from the agent. */
+  /** in = from the retailer, out = from the distributor's side (the assistant, or the distributor). */
   direction: 'in' | 'out';
   text: string;
   created_at: string;
+  /** The distributor the chat is with (a distributor login's id). */
+  distributor_id?: number | null;
+  /** The shop the chat is with. */
+  retailer_id?: number | null;
+  /** An "out" message the distributor typed themselves; null = the assistant. */
+  author_id?: number | null;
+  /** Forwarded from another chat. */
+  forwarded?: boolean;
+}
+
+/** A distributor to chat with: GET /messages/distributors. */
+export interface Contact { id: number; name: string; phone: string }
+/** One of the shop's chats: GET /messages/conversations. */
+export interface Conversation { distributor: Contact; last_message: ChatMessage }
+/** A shop a distributor can chat with: GET /messages/retailers. */
+export interface ShopContact { retailer_id: number; name: string; phone: string; area: string }
+/** One of a distributor's chats with a shop: GET /messages/inbox. */
+export interface InboxEntry extends ShopContact { last_message: ChatMessage }
+/** A message between two distributors. */
+export interface PeerMessage {
+  id: number;
+  client_id: string | null;
+  sender_id: number;
+  recipient_id: number;
+  text: string;
+  created_at: string;
+  /** When the recipient opened it; null = not yet. */
+  read_at: string | null;
+  forwarded?: boolean;
+}
+/** One of a distributor's chats with another distributor: GET /messages/peers. */
+export interface PeerChat { distributor: Contact; last_message: PeerMessage }
+
+/** A message in the login's own assistant chat: GET/POST /messages/assistant. */
+export interface AssistantMessage {
+  id: number;
+  client_id: string | null;
+  /** in = the user wrote it (a note), out = the assistant. */
+  direction: 'in' | 'out';
+  text: string;
+  created_at: string;
+  forwarded: boolean;
+  /** A note that set a reminder: when it goes, and when it went. */
+  remind_at: string | null;
+  reminded_at: string | null;
+}
+
+/** Which table a message is in: a shop's chat, between distributors, or the assistant chat. */
+export type MessageKind = 'shop' | 'peer' | 'assistant';
+/** A chat as the person looking at it names it. */
+export interface ChatPlace { kind: 'assistant' | 'shop' | 'distributor'; id: number | null }
+/** A message this login starred or pinned: GET /messages/marks. Only they see it. */
+export interface MarkedMessage {
+  kind: MessageKind;
+  message_id: number;
+  chat: ChatPlace;
+  chat_name: string;
+  text: string;
+  created_at: string;
+  /** This login wrote it. */
+  mine: boolean;
+  forwarded: boolean;
+  starred_at: string | null;
+  pinned_at: string | null;
 }
 
 /** Frames the server sends on the chat WebSocket. */
@@ -257,7 +310,14 @@ export type ChatServerFrame =
   | { type: 'pong' }
   | { type: 'message'; message: ChatMessage }
   | { type: 'ack'; id: string; message: ChatMessage }
+  | { type: 'assistant'; message: AssistantMessage }
   | { type: 'error'; id: string | null; error: string };
+
+/** What a distributor's socket also carries: chats with distributors and read receipts. */
+export type DistributorServerFrame =
+  | ChatServerFrame
+  | { type: 'direct'; message: PeerMessage }
+  | { type: 'read'; by: number; up_to: number };
 
 // ---------------------------------------------------------------------------
 // Distributor: retailers and khata payments (backend app/routers/retailers.py)

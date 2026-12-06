@@ -128,6 +128,62 @@ const paths = {
       <path d="M5.5 7.5v9M9.5 6h10M9.5 12h10M9.5 18h6" />
     </>
   ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m20 20-4.2-4.2" />
+    </>
+  ),
+  back: <path d="M15 5l-7 7 7 7" />,
+  // Two ticks: the message is stored.
+  checks: <path d="M1.5 12.8l4 4 8.5-9M10.2 15.6l1.2 1.2 8.5-9" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  chats: (
+    <>
+      <path d="M3.5 4.5h11v8.5H8.5L5 16v-3H3.5z" />
+      <path d="M17.5 8.5h3v9h-1.5v3l-3.5-3H10V16" />
+    </>
+  ),
+  // Message actions: star, pin (a pushpin, not the map pin above), forward, copy.
+  star: <path d="M12 3.8l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.7-5 2.7 1-5.6-4.1-4 5.6-.8z" />,
+  pushpin: (
+    <>
+      <path d="M9 3.5h6l-1 5.5 3.5 3.5v1.5h-11v-1.5L10 9z" />
+      <path d="M12 14v6.5" />
+    </>
+  ),
+  forward: (
+    <>
+      <path d="M14 5.5l6 6-6 6" />
+      <path d="M20 11.5h-8.5A7.5 7.5 0 0 0 4 19" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11" height="11" rx="2" />
+      <path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5" />
+    </>
+  ),
+  // The assistant: a spark.
+  sparkle: (
+    <>
+      <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1-5.1-1.9 5.1-1.9z" />
+      <path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="12" cy="5.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="18.5" r="1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  close: <path d="M6 6l12 12M18 6 6 18" />,
 };
 
 export type IconName = keyof typeof paths;

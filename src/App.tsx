@@ -2,12 +2,13 @@ import { useLayoutEffect, useRef } from 'react';
 import { Routes, Route, NavLink, Navigate, Outlet } from 'react-router-dom';
 import { roleHome, useAuth } from './auth';
 import Distributor from './pages/Distributor';
+import DistributorChats from './pages/DistributorChats';
 import Insights from './pages/Insights';
 import Inventory from './pages/Inventory';
 import Retailers from './pages/Retailers';
 import TraceExplorer from './pages/TraceExplorer';
 import Login from './pages/Login';
-import ChatSimulator from './pages/ChatSimulator';
+import Signup from './pages/Signup';
 import ChatPage from './pages/retailer/ChatPage';
 import RetailerHome from './pages/retailer/RetailerHome';
 import InvoiceDetailPage from './pages/retailer/invoices/InvoiceDetailPage';
@@ -33,11 +34,11 @@ const TABS: Record<Role, Tab[]> = {
   ],
   distributor: [
     { to: '/distributor', label: 'Orders', icon: 'truck', end: true },
+    { to: '/distributor/chats', label: 'Chats', icon: 'chats' },
     { to: '/distributor/inventory', label: 'Inventory', icon: 'box' },
     { to: '/distributor/retailers', label: 'Khata', icon: 'book' },
     { to: '/distributor/insights', label: 'Insights', icon: 'chart' },
     { to: '/distributor/traces', label: 'Traces', icon: 'trace' },
-    { to: '/distributor/dev/chat', label: 'Simulator', icon: 'chat' },
   ],
 };
 
@@ -45,25 +46,25 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
 
       <Route element={<RequireAuth />}>
         <Route path="/" element={<RoleHome />} />
 
         <Route path="/retailer" element={<RequireRole role="retailer" />}>
           <Route index element={<RetailerHome />} />
-          <Route path="chat" element={<ChatPage />} />
+          <Route path="chat/:distributorId?" element={<ChatPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
           <Route path="invoices/:id" element={<InvoiceDetailPage />} />
         </Route>
 
         <Route path="/distributor" element={<RequireRole role="distributor" />}>
           <Route index element={<Distributor />} />
+          <Route path="chats/:kind?/:id?" element={<DistributorChats />} />
           <Route path="inventory" element={<Inventory />} />
           <Route path="retailers" element={<Retailers />} />
           <Route path="insights" element={<Insights />} />
           <Route path="traces" element={<TraceExplorer />} />
-          <Route path="dev/chat" element={<ChatSimulator />} />
-          <Route path="dev/whatsapp" element={<Navigate to="/distributor/dev/chat" replace />} />
         </Route>
 
         {/* Old prototype URLs (/inventory, /brand) and anything unknown. */}
