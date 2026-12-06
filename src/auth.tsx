@@ -9,7 +9,9 @@ interface AuthContextValue {
   /** True while a stored token is being checked on app load. */
   loading: boolean;
   /** Rejects with an Error whose message is safe to show to the user. */
-  login: (phone: string, pin: string) => Promise<User>;
+  login: (phone: string, password: string) => Promise<User>;
+  /** Confirm the emailed sign-up code; creates the account and signs it in. */
+  verifySignup: (signupId: string, code: string) => Promise<User>;
   /** TEMPORARY (dev server only): sign in as a seeded demo account. */
   demoLogin: (role: Role) => Promise<User>;
   logout: () => void;
@@ -60,10 +62,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user;
   }, []);
 
+  // The API field is still called `pin`: it takes a seeded login's PIN or a password.
   const login = useCallback(
-    async (phone: string, pin: string): Promise<User> =>
+    async (phone: string, password: string): Promise<User> =>
       startSession(
-        await api<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ phone, pin }) })
+        await api<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ phone, pin: password }) })
+      ),
+    [startSession]
+  );
+
+  const verifySignup = useCallback(
+    async (signupId: string, code: string): Promise<User> =>
+      startSession(
+        await api<LoginResponse>('/auth/signup/verify', {
+          method: 'POST',
+          body: JSON.stringify({ signup_id: signupId, code }),
+        })
       ),
     [startSession]
   );
@@ -83,8 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token: user ? token : null, loading, login, demoLogin, logout }),
-    [user, token, loading, login, demoLogin, logout]
+    () => ({ user, token: user ? token : null, loading, login, verifySignup, demoLogin, logout }),
+    [user, token, loading, login, verifySignup, demoLogin, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

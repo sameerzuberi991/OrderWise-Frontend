@@ -99,7 +99,7 @@ export default function Distributor() {
             <EmptyState
               icon="truck"
               title="No orders yet"
-              hint="When a retailer confirms an order in the chat, it lands here in real time. Try it from the Simulator tab."
+              hint="When a retailer confirms an order in the chat, it lands here in real time."
             />
           )}
 
