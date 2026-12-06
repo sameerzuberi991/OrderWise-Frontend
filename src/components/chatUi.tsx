@@ -92,8 +92,8 @@ function dayLabel(d: Date): string {
 /** Chats on the left, the open chat on the right. On a phone, only one of them shows. */
 export function ChatLayout({ list, thread, threadOpen }: { list: ReactNode; thread: ReactNode; threadOpen: boolean }) {
   return (
-    <div className="mx-auto h-[calc(100dvh-var(--shell-header,4rem))] w-full max-w-7xl md:px-5 md:py-4 lg:px-8">
-      <div className="flex h-full overflow-hidden bg-surface md:rounded-xl md:border md:border-line md:shadow-[0_1px_2px_rgba(12,38,38,0.05)]">
+    <div className="mx-auto h-[calc(100dvh-var(--shell-header,4rem))] w-full max-w-7xl md:px-6 md:py-5 lg:px-10 lg:py-8">
+      <div className="flex h-full overflow-hidden bg-surface md:rounded-2xl md:border md:border-line md:shadow-lift">
         <aside
           aria-label="Chats"
           className={`${threadOpen ? 'hidden md:flex' : 'flex'} w-full min-w-0 flex-col md:w-[340px] md:shrink-0 md:border-r md:border-line lg:w-[380px]`}
@@ -107,7 +107,7 @@ export function ChatLayout({ list, thread, threadOpen }: { list: ReactNode; thre
 }
 
 export function PaneHeader({ children }: { children: ReactNode }) {
-  return <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-paper px-4">{children}</div>;
+  return <div className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">{children}</div>;
 }
 
 export function SearchBox({
@@ -211,8 +211,9 @@ export function ChatRow({
       to={to}
       onClick={onClick}
       aria-current={active ? 'page' : undefined}
-      className={`flex items-center gap-3 px-3 transition-colors ${active ? 'bg-line/60' : 'hover:bg-paper'}`}
+      className={`relative flex items-center gap-3 px-3 transition-colors ${active ? 'bg-brand-tint/45' : 'hover:bg-sunken/70'}`}
     >
+      {active && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-brand" />}
       {avatar}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 border-b border-line/70 py-3">
         <div className="flex items-baseline justify-between gap-2">
@@ -232,7 +233,7 @@ export function ChatRow({
 
 export function ListSection({ children }: { children: ReactNode }) {
   return (
-    <p className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">{children}</p>
+    <p className="px-4 pb-1 pt-4 text-[12.5px] font-semibold text-brand-deep">{children}</p>
   );
 }
 
@@ -259,11 +260,11 @@ export function ListSkeleton() {
 /** The right pane when no chat is open (wide screens only). */
 export function NoChatOpen({ title, body }: { title: string; body: ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 bg-paper px-8 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-tint text-brand">
+    <div className="fade flex flex-1 flex-col items-center justify-center gap-3 bg-paper px-8 text-center">
+      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-tint text-brand-deep">
         <Icon name="chats" className="h-8 w-8" />
       </span>
-      <h2 className="mt-1 text-xl font-semibold tracking-tight text-ink">{title}</h2>
+      <h2 className="font-display mt-1 text-[22px] font-semibold text-ink">{title}</h2>
       <p className="max-w-sm text-[14px] leading-relaxed text-muted">{body}</p>
     </div>
   );
@@ -288,7 +289,7 @@ export function ThreadHeader({
       <Link
         to={backTo}
         aria-label="Back to chats"
-        className="-ml-2 rounded-full p-1.5 text-ink-soft transition-colors hover:bg-line/60 md:hidden"
+        className="press -ml-2 flex h-10 w-10 items-center justify-center rounded-full text-ink-soft hover:bg-sunken md:hidden"
       >
         <Icon name="back" className="h-5 w-5" />
       </Link>
@@ -816,7 +817,7 @@ export function PinnedBar({
         onClick={() => onUnpin(pin.id)}
         aria-label="Unpin this message"
         title="Unpin"
-        className="rounded-full p-1.5 text-muted transition-colors hover:bg-line/60 hover:text-ink"
+        className="rounded-full p-1.5 text-muted press hover:bg-sunken hover:text-ink"
       >
         <Icon name="close" className="h-4 w-4" />
       </button>
@@ -894,7 +895,7 @@ export function ForwardDialog({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-1.5 text-ink-soft transition-colors hover:bg-line/60"
+            className="rounded-full p-1.5 text-ink-soft press hover:bg-sunken"
           >
             <Icon name="close" className="h-5 w-5" />
           </button>
@@ -963,7 +964,7 @@ export function ForwardDialog({
             onClick={() => void send()}
             disabled={chosen.length === 0 || busy}
             aria-label="Forward"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-all hover:bg-brand-deep active:scale-95 disabled:opacity-40"
+            className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-[0_2px_6px_rgba(8,126,77,0.3)] hover:bg-brand-deep disabled:opacity-40 disabled:shadow-none"
           >
             <Icon name="send" className="h-[18px] w-[18px]" />
           </button>
@@ -992,11 +993,11 @@ export function StarredList({
           type="button"
           onClick={onBack}
           aria-label="Back to chats"
-          className="-ml-2 rounded-full p-1.5 text-ink-soft transition-colors hover:bg-line/60"
+          className="-ml-2 rounded-full p-1.5 text-ink-soft press hover:bg-sunken"
         >
           <Icon name="back" className="h-5 w-5" />
         </button>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Starred messages</h1>
+        <h1 className="font-display text-[22px] font-semibold text-ink">Starred messages</h1>
       </PaneHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {items.length === 0 ? (
@@ -1023,7 +1024,7 @@ export function StarredList({
                 onClick={() => onUnstar(m)}
                 aria-label="Unstar"
                 title="Unstar"
-                className="absolute right-2 top-3 rounded-full p-1.5 text-ochre transition-colors hover:bg-line/60"
+                className="absolute right-2 top-3 rounded-full p-1.5 text-ochre press hover:bg-sunken"
               >
                 <Icon name="star" className="h-4 w-4 fill-current" />
               </button>
@@ -1057,7 +1058,7 @@ export function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t border-line bg-paper px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2 sm:px-4">
+    <div className="shrink-0 border-t border-line bg-surface px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
       {error && (
         <p role="alert" className="mb-1.5 text-[13px] text-brick">
           {error}
@@ -1072,7 +1073,7 @@ export function Composer({
               type="button"
               onClick={() => submit(q)}
               disabled={disabled}
-              className="shrink-0 whitespace-nowrap rounded-full border border-line-strong bg-surface px-3 py-1.5 text-[12px] font-medium text-ink-soft transition-colors hover:border-brand hover:text-ink disabled:opacity-50"
+              className="press shrink-0 whitespace-nowrap rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-soft hover:border-brand hover:bg-brand-tint/40 hover:text-ink disabled:opacity-50"
             >
               {q}
             </button>
@@ -1096,13 +1097,13 @@ export function Composer({
           maxLength={1000}
           enterKeyHint="send"
           disabled={disabled}
-          className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-base text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand disabled:opacity-60 sm:text-[15px]"
+          className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-base text-ink outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 focus:border-brand focus:ring-4 focus:ring-brand/12 disabled:opacity-60 sm:text-[15px]"
         />
         <button
           type="submit"
           disabled={!draft.trim() || disabled}
           aria-label="Send"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-all hover:bg-brand-deep active:scale-95 disabled:opacity-40"
+          className="press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-[0_2px_6px_rgba(8,126,77,0.3)] hover:bg-brand-deep disabled:opacity-40 disabled:shadow-none"
         >
           <Icon name="send" className="h-[18px] w-[18px]" />
         </button>

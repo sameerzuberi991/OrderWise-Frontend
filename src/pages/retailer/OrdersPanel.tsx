@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api, errorText } from '../../api';
-import { BUTTON, ErrorState, Icon } from '../../components/ui';
+import { BUTTON_SM, ErrorState, Icon } from '../../components/ui';
 import { PKR, fmtDay } from '../../format';
 import { useApi } from '../../useApi';
 import type { Order, PlaceOrderResponse } from '../../types';
@@ -38,7 +38,7 @@ export default function OrdersPanel({ refreshKey, onOrderPlaced }: OrdersPanelPr
   }
 
   return (
-    <Panel icon="truck" title="Orders" busy={orders.loading}>
+    <Panel icon="truck" title="Orders" note="Tap an order to see its lines" busy={orders.loading}>
       <div aria-live="polite" className="*:mb-4">
         {result && <PlaceOrderResult result={result} onDismiss={() => setResult(null)} />}
         {actionError && <ErrorState message={actionError} />}
@@ -82,7 +82,7 @@ function OrderRow({ order, busy, disabled, onReorder }: OrderRowProps) {
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={linesId}
-          className="-mx-1.5 min-w-0 flex-1 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-line/40"
+          className="-mx-2 min-w-0 flex-1 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-sunken/70"
         >
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[15px] font-medium text-ink">Order #{order.id}</span>
@@ -91,7 +91,7 @@ function OrderRow({ order, busy, disabled, onReorder }: OrderRowProps) {
           </span>
           <span className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-soft">
             <span className="min-w-0 truncate">{itemSummary(order)}</span>
-            <Icon name="chevron" className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+            <Icon name="chevron" className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
           </span>
         </button>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -101,7 +101,7 @@ function OrderRow({ order, busy, disabled, onReorder }: OrderRowProps) {
             onClick={() => onReorder(order.id)}
             disabled={disabled}
             aria-label={`Reorder order #${order.id}`}
-            className={`${BUTTON.secondary} py-1.5`}
+            className={BUTTON_SM.secondary}
           >
             <Icon name="refresh" className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
             {busy ? 'Ordering…' : 'Reorder'}
@@ -110,7 +110,7 @@ function OrderRow({ order, busy, disabled, onReorder }: OrderRowProps) {
       </div>
 
       {open && (
-        <ul id={linesId} className="fade mt-2.5 space-y-1 rounded-lg bg-paper px-3 py-2.5 text-[13px]">
+        <ul id={linesId} className="drop mt-2.5 space-y-1.5 rounded-xl bg-sunken/70 px-3.5 py-3 text-[13px]">
           {order.items.map((i) => (
             <li key={i.product_id} className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 text-ink-soft">

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, errorText } from '../api';
 import { PKR, fmtDate, expiryStatus } from '../format';
 import type { ExpiryTone } from '../format';
-import { Icon, Kicker, LiveDot, Skeleton, EmptyState, ErrorBanner, riseDelay } from '../components/ui';
+import { BUTTON_SM, Badge, Card, CardHeader, EmptyState, ErrorState, Icon, LiveDot, Page, PageHeader, Segmented, Skeleton, StatStrip, riseDelay } from '../components/ui';
 import type { DeskOrder, FulfilResponse, StockLevel } from '../types';
 
 const STOCK_TONE: Partial<Record<ExpiryTone, string>> = {
@@ -19,6 +19,7 @@ export default function Distributor() {
   const [fulfilling, setFulfilling] = useState<number | null>(null);
   // Kept apart from `error` so the next successful poll doesn't wipe it.
   const [actionError, setActionError] = useState<string | null>(null);
+  const [view, setView] = useState<'pending' | 'done' | 'all'>('pending');
 
   async function load() {
     try {
@@ -55,65 +56,87 @@ export default function Distributor() {
   }
 
   const list = orders || [];
-  const byArea: Record<string, DeskOrder[]> = {};
-  for (const o of list) (byArea[o.area] ||= []).push(o);
   const pending = list.filter((o) => o.status === 'pending');
   const fulfilled = list.filter((o) => o.status !== 'pending');
   const pendingValue = pending.reduce((s, o) => s + o.total, 0);
+  const shown = view === 'pending' ? pending : view === 'done' ? fulfilled : list;
+  const byArea: Record<string, DeskOrder[]> = {};
+  for (const o of shown) (byArea[o.area] ||= []).push(o);
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Kicker>Fulfilment desk</Kicker>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">
-            Incoming orders
-          </h1>
-          <p className="mt-1.5 flex items-center gap-2 text-[15px] text-muted">
+    <Page>
+      <PageHeader
+        title="Incoming orders"
+        description={
+          <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             Grouped by delivery route
-            <span className="h-1 w-1 rounded-full bg-line-strong" />
-            <LiveDot label="refreshes 5s" />
-          </p>
-        </div>
-        <div aria-live="polite">
-          <ErrorBanner message={actionError ?? error} />
-        </div>
-      </header>
+            <LiveDot label="Updates every 5 seconds" />
+          </span>
+        }
+      />
 
-      {/* Ledger stat strip — no boxes, hairline dividers. On phones the value gets its own row. */}
-      <div className="mt-8 grid grid-cols-2 border-y border-line sm:grid-cols-3 sm:divide-x sm:divide-line">
-        <Stat label="Pending" value={orders ? pending.length : null} tone="brick" className="border-r border-line pl-0 pr-5 sm:border-r-0" />
-        <Stat label="Fulfilled" value={orders ? fulfilled.length : null} tone="pine" />
-        <Stat
-          label="Pending value"
-          value={orders ? PKR(pendingValue) : null}
-          className="col-span-2 border-t border-line pl-0 pr-5 sm:col-span-1 sm:border-t-0 sm:pl-5"
+      <div aria-live="polite" className="mt-5 space-y-3 empty:hidden">
+        {actionError && (
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1"><ErrorState message={actionError} /></div>
+            <button type="button" onClick={() => setActionError(null)} className={BUTTON_SM.ghost}>Dismiss</button>
+          </div>
+        )}
+        {error && <ErrorState message={error} onRetry={load} />}
+      </div>
+
+      <div className="mt-7">
+        <StatStrip
+          items={[
+            { label: 'Pending', value: orders ? pending.length : null, tone: pending.length ? 'brick' : 'ink', icon: 'clock' },
+            { label: 'Fulfilled', value: orders ? fulfilled.length : null, tone: 'pine', icon: 'check' },
+            { label: 'Pending value', value: orders ? PKR(pendingValue) : null, icon: 'receipt' },
+          ]}
         />
       </div>
 
-      <div className="mt-9 grid grid-cols-1 gap-10 lg:grid-cols-[1fr_19rem]">
-        <div className="space-y-9">
+      <div className="mt-8 grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] xl:gap-10">
+        <div className="min-w-0 space-y-7">
+          <div className="max-w-sm">
+            <Segmented
+              label="Show orders"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'pending', label: `Pending${orders ? ` (${pending.length})` : ''}` },
+                { value: 'done', label: 'Fulfilled' },
+                { value: 'all', label: 'All' },
+              ]}
+            />
+          </div>
+
           {orders === null && <OrdersSkeleton />}
 
-          {orders?.length === 0 && (
+          {orders !== null && shown.length === 0 && (
             <EmptyState
               icon="truck"
-              title="No orders yet"
-              hint="When a retailer confirms an order in the chat, it lands here in real time."
+              title={view === 'pending' ? 'Nothing waiting' : view === 'done' && list.length > 0 ? 'Nothing fulfilled yet' : 'No orders yet'}
+              hint={
+                view === 'pending'
+                  ? 'Every order is fulfilled. New chat orders land here as soon as a shop confirms.'
+                  : view === 'done' && list.length > 0
+                    ? 'Orders you fulfil from the Pending tab show up here.'
+                    : 'When a retailer confirms an order in the chat, it lands here in real time.'
+              }
             />
           )}
 
           {Object.entries(byArea).map(([area, areaOrders]) => (
-            <section key={area}>
+            <section key={`${view}-${area}`} aria-label={area} className="fade">
               <div className="mb-3 flex items-center gap-2.5">
                 <Icon name="pin" className="h-4 w-4 text-brand" />
-                <h2 className="text-sm font-semibold tracking-tight text-ink">{area}</h2>
-                <span className="text-sm text-muted">· {areaOrders.length}</span>
+                <h2 className="font-display text-[17px] font-semibold text-ink">{area}</h2>
+                <Badge tone="muted">{areaOrders.length}</Badge>
                 <span className="ml-1 h-px flex-1 bg-line" />
               </div>
 
-              <div className="overflow-hidden rounded-xl border border-line bg-surface">
-                <div className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 border-b border-line px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted sm:grid-cols-[3.5rem_9rem_1fr_7rem_auto]">
+              <Card as="div" className="overflow-hidden">
+                <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-line bg-sunken/60 px-4 py-2.5 text-[12.5px] font-medium text-muted sm:grid-cols-[3.5rem_10rem_minmax(0,1fr)_7rem_6.5rem] sm:px-5">
                   <span>Order</span>
                   <span>Retailer</span>
                   <span className="hidden sm:block">Items</span>
@@ -126,82 +149,71 @@ export default function Distributor() {
                     <div
                       key={o.id}
                       style={riseDelay(idx)}
-                      className={`rise grid grid-cols-[3.5rem_1fr_auto] items-center gap-4 px-5 py-3.5 text-[15px] sm:grid-cols-[3.5rem_9rem_1fr_7rem_auto] ${
-                        o.status === 'pending' ? 'bg-brick-tint/25' : ''
+                      className={`rise grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4 px-4 py-3.5 text-[15px] transition-colors hover:bg-sunken/50 sm:grid-cols-[3.5rem_10rem_minmax(0,1fr)_7rem_6.5rem] sm:px-5 ${
+                        o.status === 'pending' ? 'bg-ochre-tint/25' : ''
                       }`}
                     >
                       <span className="tnum text-[13px] text-muted">#{o.id}</span>
                       <div className="min-w-0">
                         <div className="truncate font-medium text-ink">{o.retailer}</div>
-                        <div className="tnum text-[12px] text-muted sm:hidden">{PKR(o.total)}</div>
+                        <div className="truncate text-[12.5px] text-muted sm:hidden">
+                          <span className="tnum text-ink-soft">{PKR(o.total)}</span> · {o.items.length} {o.items.length === 1 ? 'item' : 'items'}
+                        </div>
                       </div>
-                      <span className="hidden min-w-0 truncate text-ink-soft sm:block">
+                      <span
+                        className="hidden min-w-0 truncate text-[14px] text-ink-soft sm:block"
+                        title={o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
+                      >
                         {o.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
                       </span>
-                      <span className="tnum hidden text-right font-medium text-ink sm:block">
-                        {PKR(o.total)}
-                      </span>
+                      <span className="tnum hidden text-right font-medium text-ink sm:block">{PKR(o.total)}</span>
                       <div className="flex justify-end">
                         {o.status === 'pending' ? (
                           <button
+                            type="button"
                             onClick={() => fulfill(o.id)}
                             disabled={fulfilling !== null}
-                            className="rounded-lg bg-ink px-3.5 py-1.5 text-[13px] font-medium text-paper transition-all hover:bg-ink-soft active:translate-y-px disabled:opacity-50"
+                            className={BUTTON_SM.brand}
                           >
-                            {fulfilling === o.id ? 'Fulfilling…' : 'Fulfil'}
+                            {fulfilling === o.id ? (
+                              <>
+                                <Icon name="refresh" className="h-4 w-4 animate-spin" />
+                                Fulfilling
+                              </>
+                            ) : (
+                              <>
+                                <Icon name="truck" className="h-4 w-4" />
+                                Fulfil
+                              </>
+                            )}
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-pine-tint px-2.5 py-1 text-[12px] font-medium text-pine">
+                          <Badge tone="pine">
                             <Icon name="check" className="h-3.5 w-3.5" />
                             Done
-                          </span>
+                          </Badge>
                         )}
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
+              </Card>
             </section>
           ))}
         </div>
 
         <StockPanel products={products} loading={orders === null} />
       </div>
-    </div>
-  );
-}
-
-interface StatProps {
-  label: string;
-  value: string | number | null;
-  tone?: 'brick' | 'pine';
-  /** Horizontal padding and borders; defaults to a middle cell. */
-  className?: string;
-}
-
-function Stat({ label, value, tone, className = 'px-5' }: StatProps) {
-  const color = tone === 'brick' ? 'text-brick' : tone === 'pine' ? 'text-pine' : 'text-ink';
-  return (
-    <div className={`min-w-0 py-4 ${className}`}>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</div>
-      {value === null ? (
-        <Skeleton className="mt-2 h-8 w-20" />
-      ) : (
-        <div className={`tnum mt-1.5 text-3xl font-semibold ${color}`}>{value}</div>
-      )}
-    </div>
+    </Page>
   );
 }
 
 function StockPanel({ products, loading }: { products: StockLevel[]; loading: boolean }) {
   const max = Math.max(1, ...products.map((p) => p.stock_level));
   return (
-    <aside className="h-fit lg:sticky lg:top-24">
-      <div className="mb-3 flex items-center gap-2">
-        <Icon name="box" className="h-4 w-4 text-ink-soft" />
-        <Kicker>Warehouse stock</Kicker>
-      </div>
-      <div className="rounded-xl border border-line bg-surface p-5">
+    <aside className="h-fit xl:sticky xl:top-8">
+      <Card as="div" className="p-5">
+        <CardHeader icon="box" title="Warehouse stock" note="Red bars are under 50 pieces" className="mb-5" />
         {loading ? (
           <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -209,7 +221,7 @@ function StockPanel({ products, loading }: { products: StockLevel[]; loading: bo
             ))}
           </div>
         ) : (
-          <ul className="space-y-4">
+          <ul className="space-y-4 xl:-mr-3.5 xl:max-h-[calc(100dvh-14rem)] xl:overflow-y-auto xl:pr-3.5 xl:[scrollbar-gutter:stable]">
             {products.map((p) => {
               const low = p.stock_level < 50;
               const status = expiryStatus(p.expiry_date);
@@ -231,7 +243,7 @@ function StockPanel({ products, loading }: { products: StockLevel[]; loading: bo
                         {p.stock_level}
                       </span>
                       {flag && (
-                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${STOCK_TONE[status.tone] ?? ''}`}>
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STOCK_TONE[status.tone] ?? ''}`}>
                           {status.label}
                         </span>
                       )}
@@ -248,7 +260,7 @@ function StockPanel({ products, loading }: { products: StockLevel[]; loading: bo
             })}
           </ul>
         )}
-      </div>
+      </Card>
     </aside>
   );
 }
@@ -256,12 +268,12 @@ function StockPanel({ products, loading }: { products: StockLevel[]; loading: bo
 function OrdersSkeleton() {
   return (
     <div className="space-y-4">
-      <Skeleton className="h-4 w-32" />
-      <div className="space-y-2 rounded-xl border border-line bg-surface p-5">
+      <Skeleton className="h-5 w-32" />
+      <Card as="div" className="space-y-2 p-5">
         {Array.from({ length: 5 }).map((_, i) => (
           <Skeleton key={i} className="h-10 w-full" />
         ))}
-      </div>
+      </Card>
     </div>
   );
 }

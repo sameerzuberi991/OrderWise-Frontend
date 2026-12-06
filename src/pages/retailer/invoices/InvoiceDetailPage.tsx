@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, errorText } from '../../../api';
-import { BUTTON, ErrorState, Icon, Kicker, LiveDot, Skeleton } from '../../../components/ui';
+import { BUTTON, ErrorState, Icon, LiveDot, Page, PageHeader, Skeleton } from '../../../components/ui';
 import { fmtDay } from '../../../format';
 import type { InvoiceDetail } from '../../../types';
 import InvoiceResult from './InvoiceResult';
@@ -63,29 +63,36 @@ function InvoiceDetailPage({ rawId }: { rawId: string | undefined }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-8 sm:py-9">
+    <Page width="narrow">
       <Link to="/retailer/invoices" className={`${BUTTON.ghost} -ml-3`}>
-        <Icon name="arrow" className="h-4 w-4 rotate-180" />
+        <Icon name="back" className="h-4 w-4" />
         All invoices
       </Link>
 
       {!validId ? (
-        <div className="mt-6">
-          <ErrorState message="Invoice not found." />
+        <div className="mt-4 space-y-6">
+          <PageHeader title="Invoice not found" />
+          <ErrorState message="There's no invoice at this address. Go back to all invoices and pick one." />
         </div>
       ) : invoice === null ? (
         <div className="mt-6 space-y-4">
+          <h1 className="sr-only">Invoice</h1>
           {error ? <ErrorState message={error} onRetry={() => setPollRun((n) => n + 1)} /> : <DetailSkeleton />}
         </div>
       ) : (
         <>
-          <header className="mt-4">
-            <Kicker>{invoice.source === 'ocr' ? 'Photo' : 'Typed in'} · {fmtDay(invoice.invoice_date ?? invoice.created_at)}</Kicker>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <h1 className="break-words text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{invoiceTitle(invoice)}</h1>
-              <InvoiceStatusBadge invoice={invoice} />
-            </div>
-          </header>
+          <div className="mt-4">
+            <PageHeader
+              title={invoiceTitle(invoice)}
+              description={
+                <span className="flex flex-wrap items-center gap-2">
+                  <Icon name={invoice.source === 'ocr' ? 'camera' : 'pencil'} className="h-4 w-4" />
+                  {invoice.source === 'ocr' ? 'From a photo' : 'Typed in'}, {fmtDay(invoice.invoice_date ?? invoice.created_at)}
+                </span>
+              }
+              actions={<InvoiceStatusBadge invoice={invoice} />}
+            />
+          </div>
 
           {error && (
             <div className="mt-5">
@@ -104,13 +111,13 @@ function InvoiceDetailPage({ rawId }: { rawId: string | undefined }) {
           </div>
         </>
       )}
-    </div>
+    </Page>
   );
 }
 
 function Processing({ timedOut, onCheckAgain }: { timedOut: boolean; onCheckAgain: () => void }) {
   return (
-    <div className="rounded-xl border border-line bg-surface px-5 py-8 text-center" aria-live="polite">
+    <div className="rounded-2xl border border-line bg-surface px-5 py-10 text-center shadow-card" aria-live="polite">
       {timedOut ? (
         <>
           <p className="text-sm font-medium text-ink">This is taking longer than usual.</p>

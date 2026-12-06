@@ -1,7 +1,7 @@
 // Shared visual primitives for OrderWise — kept tiny and dependency-free.
 // All icons are inline SVG at strokeWidth 1.5 (no emoji, no icon library).
 
-import type { CSSProperties, ReactNode, SVGProps } from 'react';
+import type { CSSProperties, HTMLAttributes, ReactNode, SVGProps } from 'react';
 
 const ic: SVGProps<SVGSVGElement> = {
   fill: 'none',
@@ -196,26 +196,35 @@ export function Icon({ name, className = 'h-5 w-5' }: { name: IconName; classNam
   );
 }
 
-// OrderWise logo: the icon alone on small screens, the full lockup from sm up.
-export function BrandMark() {
+// OrderWise logo. `onDark` swaps the dark wordmark for one that reads on the sidebar.
+export function BrandMark({ onDark = false, compact = false }: { onDark?: boolean; compact?: boolean }) {
+  if (onDark) {
+    return (
+      <span className="flex items-center gap-2.5">
+        <img src="/brand/orderwise-mark.png" alt="" className="h-8 w-8" />
+        <span className="font-display text-[21px] font-bold leading-none text-white">
+          Order<span className="text-brand-bright">Wise</span>
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="flex items-center">
-      <img src="/brand/orderwise-mark.png" alt="OrderWise" className="h-8 w-8 sm:hidden" />
-      <img
-        src="/brand/orderwise-logo-web.png"
-        alt="OrderWise"
-        className="hidden h-8 w-auto sm:block"
-      />
+      <img src="/brand/orderwise-mark.png" alt="OrderWise" className={`h-8 w-8 ${compact ? '' : 'sm:hidden'}`} />
+      {!compact && <img src="/brand/orderwise-logo-web.png" alt="OrderWise" className="hidden h-8 w-auto sm:block" />}
     </span>
   );
 }
 
 // Breathing status dot with label.
-export function LiveDot({ label = 'live', tone = 'pine' }: { label?: string; tone?: 'pine' | 'brick' }) {
-  const c = tone === 'brick' ? 'bg-brick' : 'bg-pine';
+export function LiveDot({ label = 'Live', tone = 'pine' }: { label?: string; tone?: 'pine' | 'brick' | 'ochre' }) {
+  const c = tone === 'brick' ? 'bg-brick' : tone === 'ochre' ? 'bg-ochre' : 'bg-pine';
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.14em] text-muted">
-      <span className={`live-dot h-1.5 w-1.5 rounded-full ${c}`} />
+    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-muted">
+      <span className="relative flex h-2 w-2">
+        <span className={`live-dot absolute inset-0 rounded-full ${c} opacity-40`} />
+        <span className={`relative m-auto h-1.5 w-1.5 rounded-full ${c}`} />
+      </span>
       {label}
     </span>
   );
@@ -224,44 +233,168 @@ export function LiveDot({ label = 'live', tone = 'pine' }: { label?: string; ton
 // Full-screen placeholder while a stored session is being checked.
 export function SessionLoading() {
   return (
-    <div
-      role="status"
-      className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-paper text-ink"
-    >
-      <BrandMark />
+    <div role="status" className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 bg-paper text-ink">
+      <span className="fade">
+        <BrandMark />
+      </span>
       <LiveDot label="Signing you in" />
     </div>
   );
 }
 
-// Small all-caps section label.
-export function Kicker({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
+  return <div style={style} className={`skeleton ${/\brounded/.test(className) ? '' : 'rounded-md'} ${className}`} />;
+}
+
+// ---------------------------------------------------------------- page frame
+/**
+ * Every signed-in page sits in the same frame, so edges line up from tab to tab.
+ * `wide` pages hold tables and side panels; `narrow` ones are a single reading column.
+ */
+export function Page({ children, width = 'wide' }: { children: ReactNode; width?: 'wide' | 'narrow' }) {
+  const max = width === 'narrow' ? 'max-w-3xl' : 'max-w-7xl';
+  return <div className={`mx-auto w-full ${max} px-4 pb-10 pt-6 sm:px-6 sm:pt-8 lg:px-10 lg:pb-14 lg:pt-10`}>{children}</div>;
+}
+
+interface PageHeaderProps {
+  title: ReactNode;
+  /** One line under the title: what this page is for, or its live summary. */
+  description?: ReactNode;
+  /** Buttons or status on the right; they wrap under the title on phones. */
+  actions?: ReactNode;
+  /** Above the title: a back link or the page's context. */
+  before?: ReactNode;
+}
+
+export function PageHeader({ title, description, actions, before }: PageHeaderProps) {
   return (
-    <div className={`text-[11px] font-semibold uppercase tracking-[0.18em] text-muted ${className}`}>
+    <header className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+      <div className="min-w-0">
+        {before && <div className="mb-3">{before}</div>}
+        <h1 className="font-display break-words text-[30px] font-semibold leading-[1.1] text-ink sm:text-[38px]">{title}</h1>
+        {description && <div className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{description}</div>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">{actions}</div>}
+    </header>
+  );
+}
+
+/** A white surface. Panels, tables and forms all sit on one of these. */
+export function Card({
+  children,
+  className = '',
+  as: Tag = 'section',
+  ...rest
+}: {
+  children: ReactNode;
+  className?: string;
+  as?: 'section' | 'div' | 'article' | 'aside' | 'form';
+} & HTMLAttributes<HTMLElement>) {
+  return (
+    <Tag className={`min-w-0 rounded-2xl border border-line bg-surface shadow-card ${className}`} {...rest}>
       {children}
+    </Tag>
+  );
+}
+
+/** Title row of a card: icon tile, title, optional note and actions. */
+export function CardHeader({
+  icon,
+  title,
+  note,
+  actions,
+  className = '',
+}: {
+  icon?: IconName;
+  title: ReactNode;
+  note?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex items-center gap-3 ${className}`}>
+      {icon && (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-brand-deep">
+          <Icon name={icon} className="h-[18px] w-[18px]" />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <h2 className="font-display truncate text-[17px] font-semibold leading-tight text-ink">{title}</h2>
+        {note && <p className="mt-0.5 truncate text-[13px] text-muted">{note}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
 }
 
-export function Skeleton({ className = '', style }: { className?: string; style?: CSSProperties }) {
-  return <div style={style} className={`skeleton rounded ${className}`} />;
+// ---------------------------------------------------------------- figures
+export type StatTone = 'ink' | 'brick' | 'pine' | 'brand' | 'ochre';
+const STAT_TONE: Record<StatTone, string> = {
+  ink: 'text-ink',
+  brick: 'text-brick',
+  pine: 'text-pine',
+  brand: 'text-brand',
+  ochre: 'text-ochre-deep',
+};
+
+export interface StatItem {
+  label: string;
+  value: ReactNode | null;
+  tone?: StatTone;
+  icon?: IconName;
+  hint?: ReactNode;
 }
 
+/** A row of headline figures in one card, divided by hairlines; 2-up on phones. */
+export function StatStrip({ items }: { items: StatItem[] }) {
+  const cols = items.length === 4 ? 'lg:grid-cols-4' : 'sm:grid-cols-3';
+  return (
+    <Card as="div" className={`grid grid-cols-2 overflow-hidden ${cols}`}>
+      {items.map((s, i) => (
+        <div
+          key={s.label}
+          className={`min-w-0 border-line px-4 py-4 sm:px-6 sm:py-5 ${
+            items.length === 3 && i === 2 ? 'col-span-2 border-t sm:col-span-1 sm:border-l sm:border-t-0' : ''
+          } ${i % 2 === 1 ? 'border-l' : ''} ${items.length === 4 && i >= 2 ? 'border-t lg:border-t-0' : ''} ${
+            items.length === 4 && i === 2 ? 'lg:border-l' : ''
+          }`}
+        >
+          <div className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+            {s.icon && <Icon name={s.icon} className="h-4 w-4" />}
+            <span className="truncate">{s.label}</span>
+          </div>
+          {s.value === null ? (
+            <Skeleton className="mt-2.5 h-8 w-24" />
+          ) : (
+            <div className={`tnum count-in mt-1.5 truncate text-[26px] font-semibold leading-tight sm:text-[30px] ${STAT_TONE[s.tone ?? 'ink']}`}>
+              {s.value}
+            </div>
+          )}
+          {s.hint && <div className="mt-1 text-[12px] text-muted">{s.hint}</div>}
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- states
 // Composed empty state — never a bare "no data" line.
 interface EmptyStateProps {
   icon?: IconName;
   title: string;
   hint?: string;
+  action?: ReactNode;
 }
 
-export function EmptyState({ icon = 'box', title, hint }: EmptyStateProps) {
+export function EmptyState({ icon = 'box', title, hint, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line-strong px-6 py-16 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-line/60 text-muted">
+    <div className="fade flex flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong bg-surface/50 px-6 py-14 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-tint text-brand-deep">
         <Icon name={icon} className="h-6 w-6" />
       </span>
-      <p className="mt-4 text-sm font-medium text-ink">{title}</p>
-      {hint && <p className="mt-1 max-w-xs text-sm text-muted">{hint}</p>}
+      <p className="font-display mt-4 text-[17px] font-semibold text-ink">{title}</p>
+      {hint && <p className="mt-1 max-w-xs text-sm leading-relaxed text-muted">{hint}</p>}
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }
@@ -269,7 +402,7 @@ export function EmptyState({ icon = 'box', title, hint }: EmptyStateProps) {
 export function ErrorBanner({ message }: { message: string | null | undefined }) {
   if (!message) return null;
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-brick/25 bg-brick-tint/60 px-3 py-2 text-sm text-brick-deep">
+    <div className="drop flex items-center gap-2 rounded-xl border border-brick/25 bg-brick-tint/70 px-3 py-2 text-sm text-brick-deep">
       <Icon name="alert" className="h-4 w-4 shrink-0" />
       <span className="truncate">{message}</span>
     </div>
@@ -281,14 +414,34 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-brick/25 bg-brick-tint/60 px-3 py-2.5 text-sm text-brick-deep"
+      className="drop flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-brick/25 bg-brick-tint/70 px-3.5 py-2.5 text-sm text-brick-deep"
     >
       <Icon name="alert" className="h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1 break-words">{message}</span>
       {onRetry && (
-        <button type="button" onClick={onRetry} className={`${BUTTON.secondary} py-1.5`}>
+        <button type="button" onClick={onRetry} className={BUTTON_SM.secondary}>
           <Icon name="refresh" className="h-4 w-4" />
           Retry
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A confirmation that something worked; dismissable. */
+export function Notice({ children, onDismiss }: { children: ReactNode; onDismiss?: () => void }) {
+  return (
+    <div
+      role="status"
+      className="drop flex items-start gap-2.5 rounded-xl border border-pine/20 bg-pine-tint/70 px-3.5 py-2.5 text-sm text-pine"
+    >
+      <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-pine text-white">
+        <Icon name="check" className="h-3 w-3" />
+      </span>
+      <span className="min-w-0 flex-1 break-words">{children}</span>
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="-my-1 -mr-1.5 rounded-lg p-1.5 text-pine/70 hover:bg-pine/10 hover:text-pine">
+          <Icon name="close" className="h-4 w-4" />
         </button>
       )}
     </div>
@@ -301,41 +454,98 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   pine: 'bg-pine-tint text-pine',
   brick: 'bg-brick-tint text-brick-deep',
   ochre: 'bg-ochre-tint text-ochre-deep',
-  muted: 'bg-line/70 text-muted',
+  muted: 'bg-sunken text-ink-soft',
   brand: 'bg-brand-tint text-brand-deep',
 };
+const BADGE_DOT: Record<BadgeTone, string> = {
+  pine: 'bg-pine',
+  brick: 'bg-brick',
+  ochre: 'bg-ochre',
+  muted: 'bg-muted',
+  brand: 'bg-brand',
+};
 
-export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+export function Badge({ tone, children, dot = false }: { tone: BadgeTone; children: ReactNode; dot?: boolean }) {
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium ${BADGE_TONE[tone]}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium leading-5 ${BADGE_TONE[tone]}`}
     >
+      {dot && <span className={`h-1.5 w-1.5 rounded-full ${BADGE_DOT[tone]}`} />}
       {children}
     </span>
   );
 }
 
-const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-medium transition-all active:translate-y-px disabled:pointer-events-none disabled:opacity-50';
-export const BUTTON = {
-  primary: `${BUTTON_BASE} bg-ink text-paper hover:bg-ink-soft`,
-  secondary: `${BUTTON_BASE} border border-line-strong bg-surface text-ink hover:bg-line/50`,
-  ghost: `${BUTTON_BASE} text-muted hover:bg-line/60 hover:text-ink`,
+// ---------------------------------------------------------------- controls
+// Sizes are separate strings, not overrides: in Tailwind v4 a later `py-1.5` does not beat `py-2`.
+const BUTTON_SHAPE =
+  'press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium disabled:pointer-events-none disabled:opacity-50';
+const SIZE_MD = 'min-h-10 px-4 py-2 text-[14px]';
+const SIZE_SM = 'min-h-9 px-3 py-1.5 text-[13px]';
+const TONE = {
+  primary: 'bg-ink text-white shadow-[0_1px_2px_rgba(12,38,38,0.2)] hover:bg-rail-soft',
+  brand: 'bg-brand text-white shadow-[0_1px_2px_rgba(8,126,77,0.25)] hover:bg-brand-deep',
+  secondary: 'border border-line-strong bg-surface text-ink hover:border-ink/25 hover:bg-sunken',
+  ghost: 'text-ink-soft hover:bg-sunken hover:text-ink',
+  danger: 'border border-brick/30 bg-brick-tint/60 text-brick-deep hover:bg-brick-tint',
 } as const;
+const buttons = (size: string) =>
+  Object.fromEntries(Object.entries(TONE).map(([k, v]) => [k, `${BUTTON_SHAPE} ${size} ${v}`])) as Record<keyof typeof TONE, string>;
+export const BUTTON = buttons(SIZE_MD);
+/** The same buttons, smaller: for actions inside a table row or a banner. */
+export const BUTTON_SM = buttons(SIZE_SM);
 
 const INPUT_BASE =
-  'w-full min-w-0 rounded-lg border bg-paper px-3 py-2.5 text-[14px] text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand';
-export const inputCls = `${INPUT_BASE} border-line`;
+  'w-full min-w-0 rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 hover:border-ink/25 focus:border-brand focus:ring-4 focus:ring-brand/12 disabled:opacity-60 sm:text-[14px]';
+export const inputCls = `${INPUT_BASE} border-line-strong`;
 /** The same input, outlined as invalid. */
-export const invalidInputCls = `${INPUT_BASE} border-brick`;
+export const invalidInputCls = `${INPUT_BASE} border-brick focus:border-brick focus:ring-brick/12`;
 
 // A labelled form control: the label wraps the input, so it needs no id.
 export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
   return (
     <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</span>
+      <span className="text-[13px] font-medium text-ink-soft">{label}</span>
       {children}
     </label>
+  );
+}
+
+/** Two to four mutually exclusive choices, with a sliding highlight. */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T;
+  options: { value: T; label: string; icon?: IconName }[];
+  onChange: (v: T) => void;
+  label: string;
+}) {
+  const index = Math.max(0, options.findIndex((o) => o.value === value));
+  return (
+    <div role="group" aria-label={label} className="relative grid rounded-xl bg-sunken p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-1 left-1 rounded-[10px] bg-surface shadow-card transition-transform duration-300 ease-[var(--ease-out)]"
+        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
+      />
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={o.value === value}
+          onClick={() => onChange(o.value)}
+          className={`relative z-10 flex min-h-10 items-center justify-center gap-2 rounded-[10px] px-2 text-[14px] font-medium transition-colors ${
+            o.value === value ? 'text-ink' : 'text-muted hover:text-ink-soft'
+          }`}
+        >
+          {o.icon && <Icon name={o.icon} className="h-[18px] w-[18px] shrink-0" />}
+          <span className="truncate">{o.label}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 

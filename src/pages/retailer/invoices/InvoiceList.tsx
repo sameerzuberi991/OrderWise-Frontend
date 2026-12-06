@@ -11,7 +11,7 @@ export default function InvoiceList() {
   const invoices = useApi<InvoiceSummary[]>('/me/invoices');
 
   return (
-    <Panel icon="receipt" title="Past invoices" busy={invoices.loading}>
+    <Panel icon="book" title="Past invoices" note="Newest first" busy={invoices.loading}>
       <PanelBody
         resource={invoices}
         isEmpty={(list) => list.length === 0}
@@ -23,9 +23,11 @@ export default function InvoiceList() {
               <li key={inv.id}>
                 <Link
                   to={`/retailer/invoices/${inv.id}`}
-                  className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-line/40"
+                  className="group -mx-2 flex items-center gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-sunken/70"
                 >
-                  <Icon name={inv.source === 'ocr' ? 'camera' : 'pencil'} className="h-4 w-4 shrink-0 text-muted" />
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sunken text-muted">
+                    <Icon name={inv.source === 'ocr' ? 'camera' : 'pencil'} className="h-4 w-4" />
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium text-ink">{invoiceTitle(inv)}</span>
                     <span className="block text-[13px] text-muted">
@@ -35,6 +37,7 @@ export default function InvoiceList() {
                     </span>
                   </span>
                   <InvoiceStatusBadge invoice={inv} />
+                  <Icon name="chevron" className="h-4 w-4 shrink-0 -rotate-90 text-muted transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </li>
             ))}

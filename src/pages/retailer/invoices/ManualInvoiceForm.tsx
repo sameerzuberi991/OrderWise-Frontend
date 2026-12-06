@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, errorText } from '../../../api';
-import { BUTTON, ErrorState, Field, Icon, inputCls, invalidInputCls } from '../../../components/ui';
+import { BUTTON, BUTTON_SM, ErrorState, Field, Icon, inputCls, invalidInputCls } from '../../../components/ui';
 import type { InvoiceDetail, ManualInvoiceLineIn, ManualInvoiceRequest } from '../../../types';
 import OrderPicker from './OrderPicker';
 
@@ -115,7 +115,7 @@ export default function ManualInvoiceForm({ initialOrderId }: { initialOrderId: 
       />
 
       <fieldset className="space-y-3">
-        <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Invoice lines</legend>
+        <legend className="mb-2 text-[13px] font-medium text-ink-soft">Invoice lines</legend>
         {rows.map((r, i) => (
           <LineRow
             key={r.key}
@@ -136,7 +136,7 @@ export default function ManualInvoiceForm({ initialOrderId }: { initialOrderId: 
       {submitted && !valid && <ErrorState message="Fix the highlighted fields first." />}
       {error && <ErrorState message={error} />}
 
-      <button type="submit" disabled={busy} className={`${BUTTON.primary} w-full sm:w-auto`}>
+      <button type="submit" disabled={busy} className={`${BUTTON.brand} w-full sm:w-auto`}>
         {busy ? 'Checking…' : 'Check this invoice'}
       </button>
     </form>
@@ -170,18 +170,19 @@ function LineRow({ row, index, errors, canRemove, onChange, onRemove }: LineRowP
   );
 
   return (
-    <div className="rounded-lg border border-line bg-paper/60 p-3">
+    <div className="rounded-xl border border-line bg-sunken/40 p-3.5">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[12px] font-medium text-muted">Line {index + 1}</span>
         {canRemove && (
-          <button type="button" onClick={onRemove} aria-label={`Remove line ${index + 1}`} className={`${BUTTON.ghost} px-2 py-1`}>
+          <button type="button" onClick={onRemove} aria-label={`Remove line ${index + 1}`} className={BUTTON_SM.ghost}>
             <Icon name="trash" className="h-4 w-4" />
             <span className="sr-only sm:not-sr-only">Remove</span>
           </button>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-[2fr_0.8fr_1fr_1fr]">
-        <Field label="Description" className="col-span-3 sm:col-span-1">
+      {/* Description gets its own row: the card is only half the page wide on desktop. */}
+      <div className="grid grid-cols-3 gap-3">
+        <Field label="Description" className="col-span-3">
           <input
             value={row.description}
             maxLength={200}

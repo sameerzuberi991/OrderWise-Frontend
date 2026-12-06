@@ -1,24 +1,23 @@
 import type { ReactNode } from 'react';
-import { BUTTON, ErrorState, Icon, Kicker, Skeleton } from '../../components/ui';
+import { BUTTON, CardHeader, ErrorState, Skeleton } from '../../components/ui';
 import type { IconName } from '../../components/ui';
 import type { ApiResource } from '../../useApi';
 
 interface PanelProps {
   icon: IconName;
   title: string;
+  /** One line under the title. */
+  note?: string;
   /** True while the panel's data is being (re)fetched. */
   busy?: boolean;
   children: ReactNode;
 }
 
 /** Card frame shared by the retailer dashboard panels. */
-export function Panel({ icon, title, busy = false, children }: PanelProps) {
+export function Panel({ icon, title, note, busy = false, children }: PanelProps) {
   return (
-    <section aria-label={title} aria-busy={busy} className="min-w-0 rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <div className="mb-4 flex items-center gap-2">
-        <Icon name={icon} className="h-4 w-4 text-brand" />
-        <Kicker>{title}</Kicker>
-      </div>
+    <section aria-label={title} aria-busy={busy} className="min-w-0 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
+      <CardHeader icon={icon} title={title} note={note} className="mb-5" />
       {children}
     </section>
   );
@@ -27,8 +26,8 @@ export function Panel({ icon, title, busy = false, children }: PanelProps) {
 /** Empty state sized for a panel. */
 export function PanelEmpty({ title, hint }: { title: string; hint: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-line-strong px-4 py-8 text-center">
-      <p className="text-sm font-medium text-ink">{title}</p>
+    <div className="fade rounded-xl border border-dashed border-line-strong bg-sunken/30 px-4 py-8 text-center">
+      <p className="font-display text-[16px] font-semibold text-ink">{title}</p>
       <p className="mx-auto mt-1 max-w-xs text-sm text-muted">{hint}</p>
     </div>
   );

@@ -378,15 +378,15 @@ function ChatList({
               type="button"
               onClick={done}
               aria-label="Back to chats"
-              className="-ml-2 rounded-full p-1.5 text-ink-soft transition-colors hover:bg-line/60"
+              className="-ml-2 rounded-full p-1.5 text-ink-soft press hover:bg-sunken"
             >
               <Icon name="back" className="h-5 w-5" />
             </button>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">New chat</h1>
+            <h1 className="font-display text-[22px] font-semibold text-ink">New chat</h1>
           </>
         ) : (
           <>
-            <h1 className="text-xl font-semibold tracking-tight text-ink">Chats</h1>
+            <h1 className="font-display text-[22px] font-semibold text-ink">Chats</h1>
             <span className="ml-auto flex items-center gap-1">
               <LiveDot label={label} tone={tone} />
               <button
@@ -394,7 +394,7 @@ function ChatList({
                 onClick={onShowStarred}
                 aria-label="Starred messages"
                 title="Starred messages"
-                className="ml-1 rounded-full p-2 text-ink-soft transition-colors hover:bg-line/60 hover:text-ink"
+                className="ml-1 rounded-full p-2 text-ink-soft press hover:bg-sunken hover:text-ink"
               >
                 <Icon name="star" className="h-5 w-5" />
               </button>
@@ -403,7 +403,7 @@ function ChatList({
                 onClick={() => setPicking(true)}
                 aria-label="New chat"
                 title="New chat"
-                className="rounded-full p-2 text-ink-soft transition-colors hover:bg-line/60 hover:text-ink"
+                className="rounded-full p-2 text-ink-soft press hover:bg-sunken hover:text-ink"
               >
                 <Icon name="plus" className="h-5 w-5" />
               </button>

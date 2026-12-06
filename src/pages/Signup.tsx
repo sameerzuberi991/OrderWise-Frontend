@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { api, errorText } from '../api';
 import { roleHome, useAuth } from '../auth';
-import { Icon, Kicker, SessionLoading } from '../components/ui';
+import { Icon, SessionLoading } from '../components/ui';
 import type { IconName } from '../components/ui';
 import type { Role, SignupRequest, SignupStarted } from '../types';
 import { AuthField, AuthLayout, FormError, authInputCls, authSubmitCls, invalidAuthInputCls } from './authUi';
@@ -135,8 +135,7 @@ export default function Signup() {
 
   return (
     <AuthLayout width="max-w-md">
-      <Kicker>Sign up</Kicker>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Create your account</h1>
+      <h1 className="font-display text-[32px] font-semibold leading-tight text-ink sm:text-[38px]">Create your account</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
         We’ll email you a code to confirm it’s you.
       </p>
@@ -144,18 +143,18 @@ export default function Signup() {
       <form
         onSubmit={submit}
         noValidate
-        className="mt-7 space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6"
+        className="mt-7 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6"
       >
         <fieldset disabled={submitting}>
-          <legend className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">I am a</legend>
+          <legend className="text-[12.5px] font-medium text-muted">I am a</legend>
           <div className="mt-1.5 grid grid-cols-2 gap-2">
             {ROLES.map((r) => {
               const active = role === r.role;
               return (
                 <label
                   key={r.role}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-lg border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40 ${
-                    active ? 'border-brand bg-brand-tint/50' : 'border-line bg-paper hover:border-line-strong'
+                  className={`flex cursor-pointer flex-col gap-1 rounded-xl border px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand/40 ${
+                    active ? 'border-brand bg-brand-tint/50' : 'border-line bg-surface hover:border-line-strong'
                   }`}
                 >
                   <input
@@ -301,8 +300,7 @@ function ConfirmEmail({
 
   return (
     <AuthLayout>
-      <Kicker>Confirm your email</Kicker>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Check your inbox</h1>
+      <h1 className="font-display text-[32px] font-semibold leading-tight text-ink sm:text-[38px]">Check your inbox</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
         We sent a 6-digit code to <span className="break-all font-medium text-ink">{started.email}</span>. It works
         for {minutes} minutes.
@@ -311,7 +309,7 @@ function ConfirmEmail({
       <form
         onSubmit={verify}
         noValidate
-        className="mt-7 space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6"
+        className="mt-7 space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6"
       >
         <AuthField label="Code">
           <input

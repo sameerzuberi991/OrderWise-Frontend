@@ -24,7 +24,7 @@ export function PlaceOrderResult({ result, onDismiss }: { result: PlaceOrderResp
   const { order, added, skipped } = result;
   const capped = added.filter((a) => a.quantity < a.requested);
   return (
-    <div className="fade rounded-lg border border-pine/25 bg-pine-tint/50 px-3.5 py-3 text-sm text-ink">
+    <div className="drop rounded-xl border border-pine/20 bg-pine-tint/60 px-3.5 py-3 text-sm text-ink">
       <div className="flex items-start gap-2">
         <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0 text-pine" />
         <div className="min-w-0 flex-1">
@@ -53,8 +53,8 @@ export function PlaceOrderResult({ result, onDismiss }: { result: PlaceOrderResp
             </ul>
           )}
         </div>
-        <button type="button" onClick={onDismiss} className="shrink-0 rounded px-1.5 text-[12px] text-muted hover:text-ink">
-          Dismiss
+        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="press -my-1 -mr-1.5 shrink-0 rounded-lg p-1.5 text-pine/70 hover:bg-pine/10 hover:text-pine">
+          <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
     </div>

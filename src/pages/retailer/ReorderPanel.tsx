@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { api, errorText } from '../../api';
-import { BUTTON, ErrorState } from '../../components/ui';
+import { BUTTON, ErrorState, Icon } from '../../components/ui';
 import Explanation from '../../components/Explanation';
 import { PKR, fmtDay } from '../../format';
 import { useApi } from '../../useApi';
@@ -69,7 +69,7 @@ export default function ReorderPanel({ refreshKey, onOrderPlaced }: ReorderPanel
   }
 
   return (
-    <Panel icon="refresh" title="Reorder suggestions" busy={suggestions.loading}>
+    <Panel icon="refresh" title="Reorder suggestions" note="Based on what you usually order" busy={suggestions.loading}>
       <div aria-live="polite" className="*:mb-4">
         {result && <PlaceOrderResult result={result} onDismiss={() => setResult(null)} />}
         {actionError && <ErrorState message={actionError} />}
@@ -91,13 +91,14 @@ export default function ReorderPanel({ refreshKey, onOrderPlaced }: ReorderPanel
                 />
               ))}
             </ul>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
               <span className="text-[13px] text-muted">
                 {invalid
                   ? `Enter a whole number from 1 to ${MAX_QTY.toLocaleString('en-PK')}.`
                   : `${wanted.length} of ${items.length} selected`}
               </span>
-              <button type="submit" disabled={busy || wanted.length === 0 || invalid} className={BUTTON.primary}>
+              <button type="submit" disabled={busy || wanted.length === 0 || invalid} className={BUTTON.brand}>
+                <Icon name={busy ? 'refresh' : 'truck'} className={`h-4 w-4 ${busy ? 'animate-spin' : ''}`} />
                 {busy ? 'Placing order…' : 'Order these'}
               </button>
             </div>
@@ -125,7 +126,7 @@ function SuggestionRow({ s, choice, onChange }: SuggestionRowProps) {
           id={`pick-${s.product_id}`}
           checked={choice.picked}
           onChange={(e) => onChange({ picked: e.target.checked })}
-          className="h-4 w-4 shrink-0 accent-brand"
+          className="h-[18px] w-[18px] shrink-0 cursor-pointer rounded accent-brand"
         />
         <label htmlFor={`pick-${s.product_id}`} className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium text-ink">{s.name}</span>
@@ -142,7 +143,7 @@ function SuggestionRow({ s, choice, onChange }: SuggestionRowProps) {
           onChange={(e) => onChange({ qty: e.target.value })}
           aria-label={`Quantity of ${s.name}`}
           aria-invalid={bad}
-          className={`tnum w-20 shrink-0 rounded-md border bg-paper px-2 py-1.5 text-right text-ink outline-none transition-colors focus:border-brand disabled:opacity-50 ${
+          className={`tnum w-20 shrink-0 rounded-lg border bg-surface px-2.5 py-2 text-right text-ink outline-none transition-[border-color,box-shadow] focus:border-brand focus:ring-4 focus:ring-brand/12 disabled:opacity-50 ${
             bad ? 'border-brick' : 'border-line'
           }`}
         />

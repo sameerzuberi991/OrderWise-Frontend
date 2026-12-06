@@ -235,7 +235,7 @@ function ChatList({
   return (
     <>
       <PaneHeader>
-        <h1 className="text-xl font-semibold tracking-tight text-ink">Chats</h1>
+        <h1 className="font-display text-[22px] font-semibold text-ink">Chats</h1>
         <span className="ml-auto flex items-center gap-2">
           <LiveDot label={label} tone={tone} />
           <button
@@ -243,7 +243,7 @@ function ChatList({
             onClick={onShowStarred}
             aria-label="Starred messages"
             title="Starred messages"
-            className="rounded-full p-2 text-ink-soft transition-colors hover:bg-line/60 hover:text-ink"
+            className="rounded-full p-2 text-ink-soft press hover:bg-sunken hover:text-ink"
           >
             <Icon name="star" className="h-5 w-5" />
           </button>

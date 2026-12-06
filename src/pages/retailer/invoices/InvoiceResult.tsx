@@ -26,7 +26,7 @@ export default function InvoiceResult({ invoice, onChange }: InvoiceResultProps)
 
   return (
     <div className="space-y-6">
-      <section aria-label="Summary" className="rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <section aria-label="Summary" className="rounded-2xl border border-line bg-surface shadow-card p-5 sm:p-6">
         <p className={`text-xl font-semibold tracking-tight ${totals.flagged > 0 ? 'text-brick-deep' : 'text-pine'}`}>
           {totals.flagged === 0
             ? `Everything matches · ${plural(totals.matched, 'line')}`
@@ -41,7 +41,7 @@ export default function InvoiceResult({ invoice, onChange }: InvoiceResultProps)
       </section>
 
       <section aria-label="Invoice lines">
-        <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <h2 className="mb-3 text-[12.5px] font-medium text-muted">
           Invoice lines · {lines.length}
         </h2>
         {lines.length === 0 ? (
@@ -57,7 +57,7 @@ export default function InvoiceResult({ invoice, onChange }: InvoiceResultProps)
 
       {wholeOrder.length > 0 && (
         <section aria-label="Whole order">
-          <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Whole order</h2>
+          <h2 className="mb-3 text-[12.5px] font-medium text-muted">Whole order</h2>
           <ul className="space-y-2.5">
             {wholeOrder.map((r) => (
               <li key={r.id} className={cardTone(r.result !== 'matched')}>
@@ -74,19 +74,19 @@ export default function InvoiceResult({ invoice, onChange }: InvoiceResultProps)
 function Total({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 px-2 py-3 first:pl-0 sm:px-4">
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted sm:text-[11px]">{label}</dt>
+      <dt className="text-[12.5px] font-medium text-muted">{label}</dt>
       <dd className="tnum mt-1 truncate text-[15px] font-semibold text-ink sm:text-xl">{value}</dd>
     </div>
   );
 }
 
 const cardTone = (flagged: boolean): string =>
-  `rounded-lg border px-4 py-3 ${flagged ? 'border-brick/30 bg-brick-tint/40' : 'border-pine/25 bg-pine-tint/40'}`;
+  `rounded-xl border px-4 py-3 ${flagged ? 'border-brick/30 bg-brick-tint/40' : 'border-pine/25 bg-pine-tint/40'}`;
 
 function LineCard({ line, results }: { line: InvoiceLine; results: ReconciliationResult[] }) {
   const flagged = results.some((r) => r.result !== 'matched');
   return (
-    <li className={results.length === 0 ? 'rounded-lg border border-line bg-surface px-4 py-3' : cardTone(flagged)}>
+    <li className={results.length === 0 ? 'rounded-xl border border-line bg-surface px-4 py-3' : cardTone(flagged)}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
         <div className="min-w-0 flex-1">
           <p className="break-words text-[15px] font-medium text-ink">{line.description}</p>

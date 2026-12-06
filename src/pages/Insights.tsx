@@ -2,7 +2,7 @@
 // Talks to the FastAPI backend (/analytics/summary, /analytics/orders-per-day, /analytics/top-products).
 import { PKR, fmtDay } from '../format';
 import { useApi } from '../useApi';
-import { EmptyState, ErrorState, Kicker, Skeleton } from '../components/ui';
+import { Card, CardHeader, EmptyState, ErrorState, Page, PageHeader, Skeleton, StatStrip } from '../components/ui';
 import type { AnalyticsSummary, OrdersOnDay, TopProduct } from '../types';
 
 export default function Insights() {
@@ -17,31 +17,29 @@ export default function Insights() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-9 sm:px-8">
-      <header>
-        <Kicker>Insights</Kicker>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight text-ink">Demand</h1>
-        <p className="mt-1.5 text-[15px] text-muted">Orders from every shop, in the app and in the chat.</p>
-      </header>
+    <Page>
+      <PageHeader title="Demand" description="Orders from every shop, in the app and in the chat." />
       {error && <div className="mt-5"><ErrorState message={error} onRetry={retry} /></div>}
 
       {/* This week: three headline numbers, no chart needed. */}
-      <div className="mt-8 grid grid-cols-1 border-y border-line sm:grid-cols-3 sm:divide-x sm:divide-line">
-        <Tile label="Orders, last 7 days" value={summary.data ? String(summary.data.ordersThisWeek) : null} />
-        <Tile label="Order value, last 7 days" value={summary.data ? PKR(summary.data.valueThisWeek) : null} />
-        <Tile label="Shops that ordered" value={summary.data ? String(summary.data.activeRetailers) : null} />
+      <div className="mt-7">
+        <StatStrip
+          items={[
+            { label: 'Orders, last 7 days', value: summary.data ? summary.data.ordersThisWeek : null, icon: 'truck' },
+            { label: 'Order value, last 7 days', value: summary.data ? PKR(summary.data.valueThisWeek) : null, icon: 'receipt' },
+            { label: 'Shops that ordered', value: summary.data ? summary.data.activeRetailers : null, icon: 'store' },
+          ]}
+        />
       </div>
 
-      <div className="mt-9 grid grid-cols-1 gap-8 lg:grid-cols-[1.6fr_1fr]">
-        <section className="rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-sm font-semibold tracking-tight text-ink">Orders per day</h2>
-          <p className="mt-0.5 text-[13px] text-muted">Last 14 days</p>
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card className="p-5 sm:p-6">
+          <CardHeader icon="chart" title="Orders per day" note="Last 14 days" />
           {days.data ? <DayBars days={days.data} /> : <Skeleton className="mt-6 h-48 w-full" />}
-        </section>
+        </Card>
 
-        <section className="rounded-xl border border-line bg-surface p-6">
-          <h2 className="text-sm font-semibold tracking-tight text-ink">Top products</h2>
-          <p className="mt-0.5 text-[13px] text-muted">Pieces ordered, last 6 weeks</p>
+        <Card className="p-5 sm:p-6">
+          <CardHeader icon="tag" title="Top products" note="Pieces ordered, last 6 weeks" />
           {top.data === null ? (
             <Skeleton className="mt-6 h-48 w-full" />
           ) : top.data.length === 0 ? (
@@ -49,18 +47,9 @@ export default function Insights() {
           ) : (
             <TopList products={top.data} />
           )}
-        </section>
+        </Card>
       </div>
-    </div>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: string | null }) {
-  return (
-    <div className="min-w-0 py-4 sm:px-5 sm:first:pl-0">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</div>
-      {value === null ? <Skeleton className="mt-2 h-8 w-24" /> : <div className="tnum mt-1.5 text-3xl font-semibold text-ink">{value}</div>}
-    </div>
+    </Page>
   );
 }
 
@@ -75,14 +64,14 @@ function DayBars({ days }: { days: OrdersOnDay[] }) {
         <div className="absolute inset-x-0 top-0 border-t border-dashed border-line" />
         <span className="tnum absolute -top-2.5 right-0 bg-surface pl-1 text-[11px] text-muted">{max}</span>
         <div className="absolute inset-0 flex items-end gap-[2px] border-b border-line-strong">
-          {days.map((d) => (
+          {days.map((d, i) => (
             <div key={d.day} tabIndex={0} aria-label={`${fmtDay(d.day)}: ${d.orders} orders`}
               className="group relative flex h-full flex-1 items-end justify-center outline-none">
               <div
-                className="w-full max-w-[18px] rounded-t-[4px] bg-pine transition-opacity group-hover:opacity-80 group-focus:opacity-80"
-                style={{ height: d.orders ? `${(d.orders / max) * 100}%` : '2px', opacity: d.orders ? undefined : 0.35 }}
+                className="bar-grow w-full max-w-[22px] origin-bottom rounded-t-md bg-pine transition-[opacity,background-color] group-hover:bg-brand group-focus:bg-brand"
+                style={{ height: d.orders ? `${(d.orders / max) * 100}%` : '2px', opacity: d.orders ? undefined : 0.35, animationDelay: `${i * 30}ms` }}
               />
-              <div className="pointer-events-none absolute bottom-full mb-1.5 hidden whitespace-nowrap rounded-md bg-ink px-2 py-1 text-[12px] text-paper group-hover:block group-focus:block">
+              <div className="pointer-events-none absolute bottom-full z-10 mb-1.5 hidden whitespace-nowrap rounded-lg bg-ink px-2.5 py-1.5 text-[12px] text-white shadow-pop group-hover:block group-focus:block">
                 {fmtDay(d.day)} · <span className="tnum">{d.orders}</span> {d.orders === 1 ? 'order' : 'orders'}
               </div>
             </div>
@@ -108,7 +97,7 @@ function DayBars({ days }: { days: OrdersOnDay[] }) {
 function TopList({ products }: { products: TopProduct[] }) {
   const max = Math.max(1, ...products.map((p) => p.quantity));
   return (
-    <ol className="mt-5 space-y-4">
+    <ol className="mt-6 space-y-4">
       {products.map((p, i) => (
         <li key={p.name}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -116,7 +105,7 @@ function TopList({ products }: { products: TopProduct[] }) {
             <span className="tnum shrink-0 font-medium text-ink">{p.quantity.toLocaleString('en-PK')}</span>
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line">
-            <div className="h-full rounded-full bg-pine" style={{ width: `${(p.quantity / max) * 100}%` }} />
+            <div className="bar-fill h-full origin-left rounded-full bg-pine" style={{ width: `${(p.quantity / max) * 100}%`, animationDelay: `${i * 60}ms` }} />
           </div>
         </li>
       ))}

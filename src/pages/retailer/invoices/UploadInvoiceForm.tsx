@@ -58,11 +58,11 @@ export default function UploadInvoiceForm() {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-paper px-4 py-6 text-center transition-colors hover:border-brand focus-within:border-brand">
+      <label className="group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong bg-sunken/40 px-4 py-8 text-center transition-colors hover:border-brand hover:bg-brand-tint/30 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/12">
         {preview ? (
-          <img src={preview} alt="The invoice photo you chose" className="max-h-72 w-auto max-w-full rounded-lg object-contain" />
+          <img src={preview} alt="The invoice photo you chose" className="fade max-h-72 w-auto max-w-full rounded-xl object-contain shadow-lift" />
         ) : (
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-tint text-brand">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-tint text-brand-deep transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:scale-105">
             <Icon name="camera" className="h-6 w-6" />
           </span>
         )}
@@ -82,7 +82,7 @@ export default function UploadInvoiceForm() {
 
       {error && <ErrorState message={error} />}
 
-      <button type="submit" disabled={busy || !file} className={`${BUTTON.primary} w-full sm:w-auto`}>
+      <button type="submit" disabled={busy || !file} className={`${BUTTON.brand} w-full sm:w-auto`}>
         {busy ? 'Uploading…' : 'Check this invoice'}
       </button>
     </form>

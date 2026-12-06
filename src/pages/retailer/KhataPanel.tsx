@@ -22,7 +22,7 @@ export default function KhataPanel({ refreshKey }: { refreshKey: number }) {
   const [showAll, setShowAll] = useState(false);
 
   return (
-    <Panel icon="book" title="Khata" busy={khata.loading}>
+    <Panel icon="book" title="Khata" note="What you owe your distributor" busy={khata.loading}>
       <PanelBody
         resource={khata}
         isEmpty={(k) => k.entries.length === 0 && k.balance === 0}
@@ -33,7 +33,7 @@ export default function KhataPanel({ refreshKey }: { refreshKey: number }) {
             <Balance balance={k.balance} />
             {k.entries.length > 0 && (
               <>
-                <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Statement</h3>
+                <h3 className="mt-5 text-[12.5px] font-medium text-muted">Statement</h3>
                 <ul className="mt-2 divide-y divide-line">
                   {(showAll ? k.entries : k.entries.slice(0, LIMIT)).map((e) => (
                     <li key={e.id} className="flex items-baseline gap-3 py-2.5 text-[14px]">
@@ -62,12 +62,12 @@ function Balance({ balance }: { balance: number }) {
   // PKR() rounds to whole rupees, so treat anything under 50 paisa as settled.
   const owed = Math.round(balance);
   return (
-    <div>
-      <p className="text-[13px] text-muted">{owed > 0 ? 'You owe' : owed < 0 ? 'In credit' : 'Balance'}</p>
-      <p className={`tnum mt-0.5 text-3xl font-semibold sm:text-4xl ${owed > 0 ? 'text-ink' : 'text-pine'}`}>
+    <div className={`rounded-xl px-4 py-4 ${owed > 0 ? 'bg-ochre-tint/50' : 'bg-pine-tint/60'}`}>
+      <p className={`text-[13px] font-medium ${owed > 0 ? 'text-ochre-deep' : 'text-pine'}`}>{owed > 0 ? 'You owe' : owed < 0 ? 'In credit' : 'Balance'}</p>
+      <p className={`tnum count-in mt-0.5 text-3xl font-semibold sm:text-4xl ${owed > 0 ? 'text-ink' : 'text-pine'}`}>
         {owed === 0 ? 'Nothing owed' : PKR(Math.abs(owed))}
       </p>
-      {owed < 0 && <p className="mt-1 text-[13px] text-muted">You have paid more than you owe.</p>}
+      {owed < 0 && <p className="mt-1 text-[13px] text-ink-soft">You have paid more than you owe.</p>}
     </div>
   );
 }
